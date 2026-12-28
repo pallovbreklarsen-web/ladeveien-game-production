@@ -467,6 +467,23 @@ function soppel(x,y,type){
   if(type===1){G.fillStyle='#e63946'; G.fillRect(px+2,py-6,5,7); G.fillStyle='#fff'; G.fillRect(px+2,py-4,5,2);}
   if(type===3){poly([[px-7,py-2],[px,py-7],[px+3,py-1]],'#ffffff','#999999',.7);}
 }
+function merke(x,y,tegn){sirk(x,y,11,'#ffffff'); G.strokeStyle='#dc2626'; G.lineWidth=2.5; G.beginPath(); G.arc(x,y,11,0,7); G.stroke(); G.font='13px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillStyle='#000'; G.fillText(tegn,x,y+1);}
+function vaktmester(x,y,fase,fikser){
+  person(x,y,'#d97706',fase,4);
+  rekt(x+6,y-7,8,6,'#b91c1c'); rekt(x+8,y-9,4,2,'#555');   // verktøykasse
+  if(fikser){const s=Math.sin(fikser*14)*3; strek([[x+5,y-14],[x+12,y-18+s]],'#9aa0a8',2.2); sirk(x+13,y-18+s,2.4,'#9aa0a8'); sirk(x+15,y-21,1,'#ffd23f'); sirk(x+10,y-23+s,.8,'#ffd23f');}
+}
+function vekter(x,y,fase){
+  person(x,y,'#1e2a4a',fase,4);
+  rekt(x-4,y-13,8,2,'#facc15'); ell(x,y-23,5,2,'#111827'); rekt(x-3.6,y-26,7.2,3.4,'#111827'); sirk(x,y-24.3,1,'#facc15');
+}
+function robot(x,y,fase,vasking){
+  const s=vasking?Math.sin(vasking*30)*2:0, X=x+s;
+  ell(X,y,11,5,'#00000030'); ell(X,y-3,10,5.5,'#6b7280'); ell(X,y-7,10,5.5,'#e5e7eb');
+  ell(X,y-9,6,3.2,'#1f2937'); sirk(X-2,y-9.2,1.2,'#22d3ee'); sirk(X+2,y-9.2,1.2,'#22d3ee');
+  strek([[X+5,y-11],[X+7,y-17]],'#6b7280',1.2); sirk(X+7,y-18,1.8,vasking?'#22c55e':'#f97316');
+  for(const d of [-9,9]) ell(X+d,y-1,3.5,1.6,'#4cc9f0');
+}
 function vasker(x,y,fase,vasking){
   person(x,y,'#ffc300',fase,4);
   const s=vasking?Math.sin(vasking*12)*4:0;

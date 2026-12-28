@@ -3,7 +3,7 @@
 const START_W=10, START_H=12, GANG_PRIS=100;
 function newState(){
   const g={}; for(let y=START_H-4;y<START_H;y++) g['0,5,'+y]=1;
-  return {v:1,navn:'',senter:'',kode:'',minkode:'',penger:20000,poeng:0,score:70,w:START_W,h:START_H,etg:1,gang:g,hus:[],sol:{},renhold:0,t:0};
+  return {v:1,navn:'',senter:'',kode:'',minkode:'',penger:20000,poeng:0,score:70,w:START_W,h:START_H,etg:1,gang:g,hus:[],sol:{},renhold:0,robot:0,vaktm:0,vekter:0,t:0};
 }
 const inngang = s => [5, s.h-1];
 const key=(x,y,f=0)=>f+','+x+','+y;
@@ -38,10 +38,11 @@ const TID={trapp:8,rulletrapp:3,heis:5};   // hvor «langt» det er å bytte eta
 function nett(s){
   const [ix,iy]=inngang(s), start=key(ix,iy), dist={}, fra={}, lenke={}, hopp={};
   if(!s.gang[start]) return {dist,fra,lenke};
-  for(const u of s.hus) if(erVei(u.id)){
+  for(const u of s.hus) if(erVei(u.id)&&!(u.feil&&u.id==='heis')){
+    const tid=u.feil?12:TID[u.id];   // stoppet rulletrapp må gås
     const f=u.f||0, ned=inntil(s,u,f), opp=inntil(s,u,f+1);
     for(const a of ned) for(const b of opp) for(const [p,q] of [[a,b],[b,a]]){
-      (hopp[p]=hopp[p]||[]).push([q,TID[u.id]]);
+      (hopp[p]=hopp[p]||[]).push([q,tid]);
       if(!lenke[p+'>'+q]||TID[u.id]<TID[lenke[p+'>'+q].id]) lenke[p+'>'+q]=u;
     }
   }
@@ -65,7 +66,7 @@ function dor(s,n,u){
 // trapp/heis virker når den er nåbar nede og har gang inntil seg oppe
 const virker=(s,n,u)=>inntil(s,u,u.f||0).some(k=>n.dist[k]!==undefined)&&inntil(s,u,(u.f||0)+1).length>0;
 function vei(n,mal){const p=[mal]; while(n.fra[p[0]]) p.unshift(n.fra[p[0]]); return p.map(k=>{const [f,x,y]=k.split(',').map(Number); return [x,y,f];});}
-const aapne = (s,n) => s.hus.filter(u=>!['pynt','vei'].includes(ITEM[u.id].cat)&&dor(s,n,u)!==null);
+const aapne = (s,n) => s.hus.filter(u=>!['pynt','vei'].includes(ITEM[u.id].cat)&&!u.feil&&dor(s,n,u)!==null);
 const kapasitet = list => list.filter(erButikk).reduce((a,u)=>a+3+u.niv,0);
 // Fornøydhet for én kunde. Returnerer score og klager.
 function vurder(s,list,besokt,avstand,folk){
@@ -84,6 +85,8 @@ function vurder(s,list,besokt,avstand,folk){
   if(butikker.length>2&&!benker){p-=5; klager.push('Jeg savner en benk å sitte på');}
   const sol=Object.keys(s.sol||{}).length;
   if(sol){p-=Math.min(30,sol*3); if(sol>2) klager.unshift('Det er skittent her! Ansett renhold');}
+  const odelagt=s.hus.filter(u=>u.feil).length;
+  if(odelagt){p-=Math.min(24,odelagt*8); klager.unshift('Noe er ødelagt! Vi trenger en vaktmester');}
   p+=besokt.reduce((a,u)=>a+(u.niv-1)*4,0);
   return {score:Math.max(1,Math.min(100,Math.round(p))),klager};
 }
@@ -91,5 +94,12 @@ const oppgrPris = u => Math.round(ITEM[u.id].pris*(u.niv===1?0.8:1.6));
 const salg = u => Math.round(ITEM[u.id].inn*(1+0.5*(u.niv-1)));
 const tomtPris = s => 8000*(1+(s.w-START_W)/2)**2;
 const ETG={2:{pris:12000,lvl:2},3:{pris:35000,lvl:6}}, MAKS_ETG=3;
+// personale: pris å ansette, lønn per minutt, høyeste antall
+const STAB={renhold:{navn:'Renholdere',en:'renholder',ikon:'🧹',pris:1500,lonn:100,maks:8},
+  robot:{navn:'Vaskeroboter',en:'vaskerobot',ikon:'🤖',pris:9000,lonn:25,maks:4,lvl:3,kjop:true},
+  vaktm:{navn:'Vaktmestere',en:'vaktmester',ikon:'🔧',pris:2000,lonn:150,maks:3},
+  vekter:{navn:'Vektere',en:'vekter',ikon:'👮',pris:2500,lonn:150,maks:3}};
+const UHELL_NIVAA=2, REPARER_PRIS=600, MAKS_FEIL=3;
+const kanRyke = u => !['pynt'].includes(ITEM[u.id].cat)&&u.id!=='trapp';
 const ANSETT_PRIS=1500, LONN_MIN=100, MAKS_RENHOLD=5, MAKS_SOL=40;
 if(typeof module!=='undefined') module.exports={newState,kanPlassere,nett,dor,vei,vurder,nivaa,kravFor,husAt,aapne,key,inngang,virker};
