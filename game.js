@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const cv=$('c'), ctx=cv.getContext('2d');
 let S, mine, net=null, besoker=false, modus=null, spok=null, valgt=null;
+let etasje=0;
 let kunder=[], cam={x:0,y:0,z:1}, dirty=false, nesteKunde=1, sisteKlage=0;
 
 // ---------- lagring ----------
@@ -30,7 +31,7 @@ const nyMinKode=()=>(nyKode()+nyKode()).slice(0,10);
 const pen=k=>k.slice(0,5)+'-'+k.slice(5);
 function brukTilstand(t){
   mine=Object.assign(newState(),t); mine.gang=t.gang||{}; mine.sol=t.sol||{}; mine.hus=t.hus||[];
-  if(!besoker){S=mine; kunder=[]; vaskere=[];} skrivLokalt();
+  if(!besoker){S=mine; kunder=[]; vaskere=[]; visEtasje(0);} skrivLokalt();
 }
 function kodePanel(){
   const p=el('div',undefined,'panel'), k=el('button','📋 Kopier koden','knapp');
@@ -93,13 +94,18 @@ const tilbakePunkt=(a,b)=>[[a,b],[b,S.h-a],[S.w-a,S.h-b],[S.w-b,a]][vinkel];
 const snuRute=(x,y)=>snuPunkt(x+.5,y+.5).map(Math.floor);
 function snuHus(u){
   const [b,h]=dims(ITEM[u.id],u.r), p=snuPunkt(u.x,u.y), q=snuPunkt(u.x+b,u.y+h);
-  return {...u,x:Math.min(p[0],q[0]),y:Math.min(p[1],q[1]),r:(u.r?1:0)^(vinkel&1),orig:u};
+  const v={...u,x:Math.min(p[0],q[0]),y:Math.min(p[1],q[1]),r:(u.r?1:0)^(vinkel&1),orig:u};
+  if(erVei(u.id)){ // hvilken vei trappa går opp, sett fra skjermen
+    const A=snuPunkt(u.x+.5,u.y+.5), C=snuPunkt(u.x+b-.5,u.y+h-.5);
+    v.opp=C[0]+C[1]<A[0]+A[1]; v.topp=etasje===(u.f||0)+1;
+  }
+  return v;
 }
 function syn(){
-  const nokler=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>{const [f,x,y]=k.split(',').map(Number); return [key(...snuRute(x,y),f),v];}));
+  const nokler=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k.split(',').map(Number),v]).filter(([a])=>a[0]===etasje).map(([[,x,y],v])=>[key(...snuRute(x,y)),v]));
   const w=vinkel&1?S.h:S.w, h=vinkel&1?S.w:S.h, side=['S','V','N','O'][vinkel];
   const [ix,iy]=snuRute(...inngang(S));
-  return {w,h,side,pos:side==='S'||side==='N'?ix:iy,gang:nokler(S.gang),sol:nokler(S.sol)};
+  return {w,h,etasje,side:etasje?null:side,pos:side==='S'||side==='N'?ix:iy,gang:nokler(S.gang),sol:nokler(S.sol)};
 }
 function snuKart(){
   const [a,b]=rutePunkt(innerWidth/2,innerHeight/2), verden=tilbakePunkt(a,b);
@@ -110,7 +116,7 @@ const tilSkjerm=(px,py)=>[(px-cam.x)*cam.z+innerWidth/2,(py-cam.y)*cam.z+innerHe
 function rutePunkt(sx,sy){const px=(sx-innerWidth/2)/cam.z+cam.x, py=(sy-innerHeight/2)/cam.z+cam.y; return [px/TW+py/TH,py/TH-px/TW];}
 function rute(sx,sy){const [a,b]=rutePunkt(sx,sy); return tilbakePunkt(Math.floor(a)+.5,Math.floor(b)+.5).map(Math.floor);}
 function dorInfo(v,n){ // hvilken side døren står på (mot gangen), sett fra skjermen
-  const [b,h]=dims(ITEM[v.id],v.r), d=dor(S,n,v.orig);
+  const [b,h]=dims(ITEM[v.id],v.r), d=erVei(v.id)?null:dor(S,n,v.orig);
   if(d===null) return ['S',Math.floor((b-1)/2)];
   const [,wx,wy]=d.split(',').map(Number), [x,y]=snuRute(wx,wy);
   return y<v.y?['N',x-v.x]:y>=v.y+h?['S',x-v.x]:x<v.x?['V',y-v.y]:['O',y-v.y];
@@ -118,7 +124,7 @@ function dorInfo(v,n){ // hvilken side døren står på (mot gangen), sett fra s
 function bygg(v,n,alfa){
   const [side,pos]=n?dorInfo(v,n):['S',0], s=sprite(v,side,pos), [px,py]=iso(v.x,v.y);
   G.globalAlpha=alfa||1; G.drawImage(s.c,px+s.dx,py+s.dy,s.w,s.h); G.globalAlpha=1;
-  if(n&&ITEM[v.id].cat!=='pynt'&&dor(S,n,v.orig)===null){const [x,y]=P(v.x+.5,v.y+.5,45); G.font='22px sans-serif'; G.textAlign='center'; G.fillText('⚠️',x,y);}
+  if(n&&ITEM[v.id].cat!=='pynt'&&(erVei(v.id)?!virker(S,n,v.orig):dor(S,n,v.orig)===null)){const [x,y]=P(v.x+.5,v.y+.5,45); G.font='22px sans-serif'; G.textAlign='center'; G.fillText('⚠️',x,y);}
 }
 function kunde(k,v){
   if(v){const [b,h]=dims(ITEM[v.id],v.r);
@@ -126,23 +132,31 @@ function kunde(k,v){
     else person(...P(v.x+.25+k.px*(b-.5),v.y+.5+k.py*(h-.75)),k.farge,k.gaar?k.fase:0,k.pose);}
   else person(...P(...snuPunkt(k.x+.5+k.dx,k.y+.5+k.dy)),k.farge,k.sti.length?k.fase:0,k.pose);
 }
+// en som er på vei opp eller ned tegnes på trappa (sett fra etasjen under)
+function paaTrapp(k){
+  const r=k.ri, u=r.u, [b,h]=dims(ITEM[u.id],u.r), p=r.t/r.dur, andel=r.opp?p:1-p;
+  const x=u.x+.5+(b-1)*andel, y=u.y+.5+(h-1)*andel;
+  person(...P(...snuPunkt(x,y),6+andel*34),k.farge,u.id==='trapp'?k.fase:0,k.pose);
+}
 function tegn(){
   const d=devicePixelRatio||1; G=ctx;
-  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#74b85c'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle=etasje?'#a9d3f2':'#74b85c'; ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(d*cam.z,0,0,d*cam.z,d*(innerWidth/2-cam.x*cam.z),d*(innerHeight/2-cam.y*cam.z));
   const V=syn();
-  omgivelser(V); bakken(V);
+  if(etasje) underEtasjer(V); else omgivelser(V);
+  bakken(V);
   for(const [k,t] of Object.entries(V.sol)){const [,x,y]=k.split(',').map(Number); soppel(x,y,t);}
   const n=nett(S);
   // tegn bakfra og frem; kunder inne i en butikk tegnes rett etter butikken
-  const ting=S.hus.map(u=>{const v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r); return {x0:v.x,y0:v.y,x1:v.x+b,y1:v.y+h,f:()=>{bygg(v,n); kunder.filter(k=>k.inne===u).forEach(k=>kunde(k,v));}};});
+  const her=S.hus.filter(u=>iEtg(u,etasje)), paa=u=>[...kunder,...vaskere].filter(k=>k.ri&&k.ri.u===u&&etasje===(u.f||0));
+  const ting=her.map(u=>{const v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r); return {x0:v.x,y0:v.y,x1:v.x+b,y1:v.y+h,f:()=>{bygg(v,n); kunder.filter(k=>k.inne===u).forEach(k=>kunde(k,v)); paa(u).forEach(paaTrapp);}};});
   const punkt=(x,y,f)=>{const [a,b]=snuPunkt(x,y); ting.push({x0:a-.1,y0:b-.1,x1:a+.1,y1:b+.1,f});};
-  for(const k of kunder) if(!k.inne) punkt(k.x+.5,k.y+.5,()=>kunde(k));
-  for(const v of vaskere) punkt(v.x+.5,v.y+.5,()=>vasker(...P(...snuPunkt(v.x+.5,v.y+.5)),v.sti.length?v.fase:0,v.vent));
+  for(const k of kunder) if(!k.inne&&!k.ri&&k.f===etasje) punkt(k.x+.5,k.y+.5,()=>kunde(k));
+  for(const v of vaskere) if(!v.ri&&v.f===etasje) punkt(v.x+.5,v.y+.5,()=>vasker(...P(...snuPunkt(v.x+.5,v.y+.5)),v.sti.length?v.fase:0,v.vent));
   sorter(ting).forEach(t=>t.f());
   front(V);
-  if(valgt){const v=snuHus(valgt), [b,h]=dims(ITEM[v.id],v.r); poly(flate(v.x,v.y,b,h),'#ffffff33','#ffffff',3);}
-  if(spok){const v=snuHus(spok), [b,h]=dims(ITEM[v.id],v.r), ok=kanPlassere(S,spok.id,spok.x,spok.y,spok.r);
+  if(valgt&&iEtg(valgt,etasje)){const v=snuHus(valgt), [b,h]=dims(ITEM[v.id],v.r); poly(flate(v.x,v.y,b,h),'#ffffff33','#ffffff',3);}
+  if(spok&&iEtg(spok,etasje)){const v=snuHus(spok), [b,h]=dims(ITEM[v.id],v.r), ok=kanPlassere(S,spok.id,spok.x,spok.y,spok.r,spok.f);
     poly(flate(v.x,v.y,b,h),ok?'#16a34a99':'#dc262699','#ffffff',2); bygg({...v,niv:1},null,.75);}
 }
 // Rekkefølge i skrå visning: det som ligger helt bak på én akse tegnes først
@@ -163,15 +177,34 @@ function nyKunde(){
   const benk=S.hus.filter(u=>u.id==='benk'&&dor(S,n,u)!==null);
   if(benk.length&&Math.random()<.2) stopp.push(benk[Math.random()*benk.length|0]);
   const [ix,iy]=inngang(S);
-  kunder.push({x:ix,y:iy,dx:(Math.random()-.5)*.4,dy:(Math.random()-.5)*.4,fase:Math.random()*6,pose:Math.random()*12|0,stopp,i:0,sti:[],vent:0,gatt:0,besokt:[],
+  kunder.push({x:ix,y:iy,f:0,dx:(Math.random()-.5)*.4,dy:(Math.random()-.5)*.4,fase:Math.random()*6,pose:Math.random()*12|0,stopp,i:0,sti:[],vent:0,gatt:0,besokt:[],
     farge:'hsl('+Math.random()*360+' 65% 45%)'});
 }
 function ruteTil(k,n,mal){ // sti fra kundens posisjon til mål, via inngangsnettet
-  const her=key(Math.round(k.x),Math.round(k.y));
+  const her=key(Math.round(k.x),Math.round(k.y),k.f);
   if(n.dist[her]===undefined||n.dist[mal]===undefined) return null;
   const a=vei(n,her), b=vei(n,mal); let i=0;
-  while(i<a.length&&i<b.length&&a[i][0]===b[i][0]&&a[i][1]===b[i][1]) i++;
+  while(i<a.length&&i<b.length&&a[i][0]===b[i][0]&&a[i][1]===b[i][1]&&a[i][2]===b[i][2]) i++;
   return a.slice(i-1).reverse().concat(b.slice(i)).slice(1);
+}
+const RIDETID={trapp:2.6,rulletrapp:1.8,heis:2.2};
+// flytter en figur ett steg langs stien, også opp og ned mellom etasjene
+function gaaSti(o,dt,fart,n){
+  if(o.ri){
+    const r=o.ri; r.t+=dt;
+    if(!S.hus.includes(r.u)){o.ri=null; o.sti=[]; return false;}
+    if(r.t<r.dur) return false;
+    o.ri=null; [o.x,o.y,o.f]=o.sti.shift(); return true;
+  }
+  const [tx,ty,tf]=o.sti[0];
+  if(tf!==o.f){
+    const u=n.lenke[key(Math.round(o.x),Math.round(o.y),o.f)+'>'+key(tx,ty,tf)];
+    if(!u){o.sti=[]; return false;}
+    o.ri={u,t:0,dur:RIDETID[u.id],opp:tf>o.f}; return false;
+  }
+  const dx=tx-o.x, dy=ty-o.y, l=Math.hypot(dx,dy), s=fart*dt;
+  if(l<=s){o.x=tx; o.y=ty; o.sti.shift(); return true;}
+  o.x+=dx/l*s; o.y+=dy/l*s; return false;
 }
 function flyttKunder(dt){
   const n=nett(S), list=aapne(S,n);
@@ -179,8 +212,7 @@ function flyttKunder(dt){
     if(k.vent>0){k.vent-=dt; if(k.inne) rusle(k,dt); continue;}
     k.inne=null; k.fase+=dt*11;
     if(k.sti.length){
-      const [tx,ty]=k.sti[0], dx=tx-k.x, dy=ty-k.y, l=Math.hypot(dx,dy), s=1.8*dt;
-      if(l<=s){k.x=tx; k.y=ty; k.sti.shift(); k.gatt++; sole(tx,ty);} else {k.x+=dx/l*s; k.y+=dy/l*s;}
+      if(gaaSti(k,dt,1.8,n)){k.gatt++; sole(k.x,k.y,k.f);}
       continue;
     }
     const u=k.stopp[k.i];
@@ -205,25 +237,24 @@ function rusle(k,dt){
 }
 // ---------- søl og renhold ----------
 let vaskere=[], lonnTid=0;
-function sole(x,y){
+function sole(x,y,f){
   if(besoker||Math.random()>.025||Object.keys(mine.sol).length>=MAKS_SOL) return;
-  mine.sol[key(x,y)]=1+(Math.random()*3|0); endret();
+  mine.sol[key(x,y,f)]=1+(Math.random()*3|0); endret();
 }
 function flyttVaskere(dt){
   const n=nett(S), antall=besoker?0:mine.renhold, [ix,iy]=inngang(S);
-  while(vaskere.length<antall) vaskere.push({x:ix,y:iy,sti:[],vent:0,fase:0,mal:null});
+  while(vaskere.length<antall) vaskere.push({x:ix,y:iy,f:0,sti:[],vent:0,fase:0,mal:null});
   vaskere.length=antall;
   for(const v of vaskere){
-    if(n.dist[key(Math.round(v.x),Math.round(v.y))]===undefined){v.x=ix; v.y=iy; v.sti=[];}
+    if(!v.ri&&n.dist[key(Math.round(v.x),Math.round(v.y),v.f)]===undefined){v.x=ix; v.y=iy; v.f=0; v.sti=[];}
     if(v.sti.length){
-      const [tx,ty]=v.sti[0], dx=tx-v.x, dy=ty-v.y, l=Math.hypot(dx,dy), s=1.6*dt; v.fase+=dt*10;
-      if(l<=s){v.x=tx; v.y=ty; v.sti.shift();} else {v.x+=dx/l*s; v.y+=dy/l*s;}
+      v.fase+=dt*10; gaaSti(v,dt,1.6,n);
     }else if(v.mal&&mine.sol[v.mal]){
       v.vent+=dt; if(v.vent>1.5){delete mine.sol[v.mal]; v.mal=null; v.vent=0; endret();}
     }else{
       const tatt=new Set(vaskere.map(a=>a.mal));
       const skitt=Object.keys(mine.sol).filter(k=>n.dist[k]!==undefined&&!tatt.has(k));
-      const avst=k=>{const [,x,y]=k.split(',').map(Number); return Math.abs(x-v.x)+Math.abs(y-v.y);};
+      const avst=k=>{const [f,x,y]=k.split(',').map(Number); return Math.abs(x-v.x)+Math.abs(y-v.y)+Math.abs(f-v.f)*12;};
       v.mal=skitt.sort((a,b)=>avst(a)-avst(b))[0]||null; v.vent=0;
       const alle=Object.keys(n.dist), mot=v.mal||(Math.random()<dt*.6?alle[Math.random()*alle.length|0]:null);
       if(mot) v.sti=ruteTil(v,n,mot)||[];
@@ -279,6 +310,25 @@ function ark(tittel,noder){$('valg').hidden=true; $('arktittel').textContent=tit
 const lukk=()=>{$('ark').hidden=true; $('valg').hidden=false;};
 const el=(tag,txt,cls)=>{const e=document.createElement(tag); if(txt!==undefined)e.textContent=txt; if(cls)e.className=cls; return e;};
 
+// ---------- etasjer ----------
+function visEtasje(f){
+  etasje=Math.max(0,Math.min((S.etg||1)-1,f));
+  $('etg').hidden=(S.etg||1)<2; $('etg').querySelector('i').textContent=etasje+1;
+  if(spok){spok.f=erVei(spok.id)?Math.min(etasje,S.etg-2):etasje; plassKnapper();}
+  if(valgt&&!iEtg(valgt,etasje)) nullstill();
+}
+function kjopEtasje(){
+  const ny=(mine.etg||1)+1, e=ETG[ny];
+  mine.penger-=e.pris; mine.etg=ny; LYD.spill('bygg'); endret(); lukk(); nullstill(); visEtasje(ny-1);
+  toast('🏢 '+ny+'. etasje er klar! Sett opp trapp fra etasjen under, og legg gang her oppe.');
+}
+function etasjeKort(){
+  const ny=(mine.etg||1)+1; if(ny>MAKS_ETG) return null;
+  const e=ETG[ny], last=e.lvl>nivaa(mine.poeng), b=el('button',undefined,'flis etasje'+(last?' last':''));
+  b.append(el('span','🏢','stor'),el('b','Ny etasje ('+ny+'.)'),el('small',last?'🔒 Nivå '+e.lvl:'Mer plass til butikker'),el('span',tall(e.pris)+' kr','pris'+(!last&&e.pris>mine.penger?' dyr':'')));
+  b.style.setProperty('--f','#4a5568'); b.disabled=last||e.pris>mine.penger; b.onclick=kjopEtasje; return b;
+}
+
 // bilde av butikken til byggemenyen
 const bilder=new Map();
 function bilde(id){
@@ -298,13 +348,14 @@ function butikkliste(){
   for(const [c,navn] of [['alle','Alle'],...Object.entries(CATS)]){
     const f=el('button',navn,c===fane?'pa':''); f.onclick=()=>{fane=c; butikkliste(); $('ark').scrollTop=0;}; faner.append(f);
   }
+  const nyEtg=(fane==='alle'||fane==='vei')&&etasjeKort(); if(nyEtg) nett_.append(nyEtg);
   // det du kan bygge nå vises først
   for(const it of ITEMS.filter(i=>fane==='alle'||i.cat===fane).sort((a,b)=>(a.lvl>l)-(b.lvl>l)||(a.cat==='pynt')-(b.cat==='pynt')||a.pris-b.pris)){
     const last=it.lvl>l, b=el('button',undefined,'flis'+(last?' last':'')), img=el('img'), navn=el('b',it.navn);
     b.style.setProperty('--f',it.farge); img.src=bilde(it.id); img.alt='';
-    b.append(img,navn,el('small',last?'🔒 Nivå '+it.lvl:it.inn?'+'+tall(it.inn)+' kr per salg':it.cat==='wc'?'Alle trenger det':'Gjør kundene glade'),
+    b.append(img,navn,el('small',last?'🔒 Nivå '+it.lvl:it.inn?'+'+tall(it.inn)+' kr per salg':it.cat==='wc'?'Alle trenger det':it.cat==='vei'?((mine.etg||1)<2?'Kjøp ny etasje først':'Kobler to etasjer'):'Gjør kundene glade'),
       el('span',tall(it.pris)+' kr','pris'+(!last&&it.pris>mine.penger?' dyr':'')));
-    b.disabled=last||it.pris>mine.penger;
+    b.disabled=last||it.pris>mine.penger||(it.cat==='vei'&&(mine.etg||1)<2);
     b.onclick=()=>velgPlass(it.id);
     nett_.append(b);
   }
@@ -313,22 +364,23 @@ function butikkliste(){
 function velgPlass(id){
   lukk(); modus='plass';
   const [x,y]=rute(innerWidth/2,innerHeight/2), r=0;
-  spok={id,r,x:Math.max(0,Math.min(S.w-ITEM[id].b,x)),y:Math.max(0,Math.min(S.h-ITEM[id].h,y))};
+  spok={id,r,f:erVei(id)?Math.min(etasje,S.etg-2):etasje,x:Math.max(0,Math.min(S.w-ITEM[id].b,x)),y:Math.max(0,Math.min(S.h-ITEM[id].h,y))};
   toast('Trykk der den skal stå'); plassKnapper();
 }
 function plassKnapper(){
   knapper([['✕ Avbryt',nullstill],['↻ Snu',()=>{spok.r=spok.r?0:1; plassKnapper();}],
     ['✓ Bygg',()=>{
       const it=ITEM[spok.id];
-      mine.penger-=it.pris; LYD.spill('bygg'); mine.hus.push({id:spok.id,x:spok.x,y:spok.y,r:spok.r,f:0,niv:1}); endret();
+      mine.penger-=it.pris; LYD.spill('bygg'); mine.hus.push({id:spok.id,x:spok.x,y:spok.y,r:spok.r,f:spok.f,niv:1}); endret();
       const u=mine.hus[mine.hus.length-1];
-      if(it.cat!=='pynt'&&dor(S,nett(S),u)===null) toast('⚠️ Butikken trenger en gang inntil seg'); else toast(it.navn+' har åpnet!');
+      if(it.cat==='vei'){toast(virker(S,nett(S),u)?it.navn+' er klar!':'⚠️ Trenger gang inntil seg i både '+(u.f+1)+'. og '+(u.f+2)+'. etasje');}
+      else if(it.cat!=='pynt'&&dor(S,nett(S),u)===null) toast('⚠️ Butikken trenger en gang inntil seg'); else toast(it.navn+' har åpnet!');
       nullstill();
-    },'ja',!kanPlassere(S,spok.id,spok.x,spok.y,spok.r)]]);
+    },'ja',!kanPlassere(S,spok.id,spok.x,spok.y,spok.r,spok.f)]]);
 }
 function gangTrykk(x,y){
-  const k=key(x,y);
-  if(!inne(S,x,y)||husAt(S,x,y)) return;
+  const k=key(x,y,etasje);
+  if(!inne(S,x,y)||husAt(S,x,y,etasje)) return;
   if(mine.gang[k]){
     if(k===key(...inngang(S))) return toast('Inngangen kan ikke fjernes');
     delete mine.gang[k]; delete mine.sol[k]; mine.penger+=GANG_PRIS/2;
@@ -343,7 +395,7 @@ function velgHus(u){
   const l=[['✕',nullstill],['🧨 Riv (+'+kr(refusjon)+')',()=>{LYD.spill('riv'); mine.hus.splice(mine.hus.indexOf(u),1); mine.penger+=refusjon; endret(); nullstill();}]];
   if(erButikk(u)&&u.niv<3){const p=oppgrPris(u);
     l.push(['⭐ Oppgrader '+kr(p),()=>{mine.penger-=p; u.niv++; endret(); velgHus(u);},'ja',mine.penger<p]);}
-  knapper(l); toast(it.cat==='pynt'?it.navn:it.navn+' · nivå '+u.niv);
+  knapper(l); toast(it.cat==='pynt'||it.cat==='vei'?it.navn:it.navn+' · nivå '+u.niv);
 }
 function utvid(){
   const p=tomtPris(mine);
@@ -380,10 +432,11 @@ function venner(){
   ark('Venner',ut);
 }
 function besokStart(v){
-  lukk(); nullstill(); besoker=true; kunder=[];
-  S=Object.assign(newState(),v,{w:Math.min(18,+v.w||START_W),h:Math.min(20,+v.h||START_H),score:+v.score||50,gang:v.gang||{},sol:v.sol||{},hus:(v.hus||[]).filter(u=>ITEM[u.id])});
+  lukk(); nullstill(); besoker=true; kunder=[]; vaskere=[];
+  S=Object.assign(newState(),v,{w:Math.min(18,+v.w||START_W),h:Math.min(20,+v.h||START_H),score:+v.score||50,gang:v.gang||{},sol:v.sol||{},hus:(v.hus||[]).filter(u=>ITEM[u.id]),etg:Math.max(1,Math.min(MAKS_ETG,+v.etg||1))});
+  visEtasje(0);
   $('meny').hidden=true; $('meny').style.display='none';
-  knapper([['🏠 Hjem til mitt senter',()=>{besoker=false; S=mine; kunder=[]; $('meny').style.display=''; knapper([]); sentrer(); hud();},'ja']]);
+  knapper([['🏠 Hjem til mitt senter',()=>{besoker=false; S=mine; kunder=[]; vaskere=[]; visEtasje(0); $('meny').style.display=''; knapper([]); sentrer(); hud();},'ja']]);
   sentrer(); hud();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
@@ -397,6 +450,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 });
 $('lukk').onclick=lukk;
 $('snu').onclick=snuKart;
+$('etg').onclick=()=>visEtasje((etasje+1)%(S.etg||1));
 const visLyd=()=>$('lydknapp').querySelector('i').textContent=LYD.av?'🔇':'🔊';
 $('lydknapp').onclick=()=>{LYD.veksle(); visLyd();}; visLyd();
 $('stemning').onclick=()=>{
@@ -424,14 +478,14 @@ function slipp(e){
   const [x,y]=rute(e.clientX,e.clientY);
   if(spok){const [b,h]=dims(ITEM[spok.id],spok.r); if(inne(S,x,y)){spok.x=Math.min(x,S.w-b); spok.y=Math.min(y,S.h-h); plassKnapper();}}
   else if(modus==='gang') gangTrykk(x,y);
-  else{const u=husAt(S,x,y); if(u) velgHus(u); else if(modus!=='riv') nullstill();}
+  else{const u=husAt(S,x,y,etasje); if(u) velgHus(u); else if(modus!=='riv') nullstill();}
 }
 cv.addEventListener('pointerup',slipp); cv.addEventListener('pointercancel',slipp);
 
 // ---------- oppstart ----------
 function storrelse(){const d=devicePixelRatio||1; cv.width=innerWidth*d; cv.height=innerHeight*d;}
 function sentrer(){const [x,y]=iso(...snuPunkt(inngang(S)[0]+.5,S.h-4)); cam={x,y,z:Math.max(.8,Math.min(1.5,innerWidth/300))};}
-mine=Object.assign(newState(),les()||{}); S=mine;
+mine=Object.assign(newState(),les()||{}); S=mine; visEtasje(0);
 addEventListener('resize',storrelse); storrelse(); sentrer(); hud();
 let sist=performance.now();
 function løkke(nå){

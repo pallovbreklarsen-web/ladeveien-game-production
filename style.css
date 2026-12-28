@@ -92,3 +92,6 @@ input{border:2px solid #c9d6f5;border-radius:14px}
 #lydknapp i{font-style:normal;font-size:22px}#lydknapp span{font-size:10px;font-weight:600}
 #bruker button.lenke{background:none;box-shadow:none;color:#3b62c4;text-decoration:underline;margin-top:8px}
 #gammel{margin-top:10px}
+#etg{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 196px);width:54px;height:54px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #fff;background:linear-gradient(#fff,#ffe9a8);box-shadow:0 3px 0 #c9a227,0 4px 10px #0002}
+#etg[hidden]{display:none}#etg i{font-style:normal;font-size:22px;font-weight:800}#etg span{font-size:10px;font-weight:600}
+.flis.etasje .stor{font-size:52px;line-height:1.5}

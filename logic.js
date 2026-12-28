@@ -3,48 +3,69 @@
 const START_W=10, START_H=12, GANG_PRIS=100;
 function newState(){
   const g={}; for(let y=START_H-4;y<START_H;y++) g['0,5,'+y]=1;
-  return {v:1,navn:'',senter:'',kode:'',minkode:'',penger:20000,poeng:0,score:70,w:START_W,h:START_H,gang:g,hus:[],sol:{},renhold:0,t:0};
+  return {v:1,navn:'',senter:'',kode:'',minkode:'',penger:20000,poeng:0,score:70,w:START_W,h:START_H,etg:1,gang:g,hus:[],sol:{},renhold:0,t:0};
 }
 const inngang = s => [5, s.h-1];
 const key=(x,y,f=0)=>f+','+x+','+y;
 const nivaa = p => { let l=1; while(p>=kravFor(l+1)) l++; return l; };
 const kravFor = l => 25*(l-1)*l;                 // 0, 50, 150, 300, 500 …
 const dims = (it,r) => r ? [it.h,it.b] : [it.b,it.h];
+const erVei = id => ITEM[id].cat==='vei';
+// trapp/heis står i to etasjer: u.f (nederst) og u.f+1
+const iEtg=(u,f)=>(u.f||0)===f||(erVei(u.id)&&(u.f||0)+1===f);
 function husAt(s,x,y,f=0){
-  return s.hus.find(u=>{const [b,h]=dims(ITEM[u.id],u.r); return (u.f||0)===f&&x>=u.x&&y>=u.y&&x<u.x+b&&y<u.y+h;});
+  return s.hus.find(u=>{const [b,h]=dims(ITEM[u.id],u.r); return iEtg(u,f)&&x>=u.x&&y>=u.y&&x<u.x+b&&y<u.y+h;});
 }
 const inne=(s,x,y)=>x>=0&&y>=0&&x<s.w&&y<s.h;
-function kanPlassere(s,id,x,y,r){
+function kanPlassere(s,id,x,y,r,f=0){
   const [b,h]=dims(ITEM[id],r);
-  const [ix,iy]=inngang(s), pynt=ITEM[id].cat==='pynt';
-  for(let i=x;i<x+b;i++) for(let j=y;j<y+h;j++)
-    if(!inne(s,i,j)||husAt(s,i,j)||(s.gang[key(i,j)]&&(!pynt||(i===ix&&j===iy)))) return false;
+  const [ix,iy]=inngang(s), pynt=ITEM[id].cat==='pynt', etasjer=erVei(id)?[f,f+1]:[f];
+  if(f<0||etasjer.some(e=>e>=(s.etg||1))) return false;
+  for(const e of etasjer) for(let i=x;i<x+b;i++) for(let j=y;j<y+h;j++)
+    if(!inne(s,i,j)||husAt(s,i,j,e)||(s.gang[key(i,j,e)]&&(!pynt||(e===0&&i===ix&&j===iy)))) return false;
   return true;
 }
-// Gangruter som kan nås fra inngangen: avstand og forrige rute
-function nett(s){
-  const [ix,iy]=inngang(s), start=key(ix,iy), dist={}, fra={};
-  if(!s.gang[start]) return {dist,fra};
-  dist[start]=0; const q=[[ix,iy]];
-  for(let n=0;n<q.length;n++){
-    const [x,y]=q[n];
-    for(const [a,b] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
-      const k=key(a,b);
-      if(s.gang[k]&&dist[k]===undefined){dist[k]=dist[key(x,y)]+1; fra[k]=key(x,y); q.push([a,b]);}
-    }
-  }
-  return {dist,fra};
-}
-// Nærmeste gangrute inntil et bygg, ellers null (= ingen vei dit)
-function dor(s,n,u){
-  const [b,h]=dims(ITEM[u.id],u.r); let best=null;
-  const prov=(x,y)=>{const k=key(x,y); if(n.dist[k]!==undefined&&(best===null||n.dist[k]<n.dist[best])) best=k;};
+// gangruter inntil et bygg i en gitt etasje
+function inntil(s,u,f){
+  const [b,h]=dims(ITEM[u.id],u.r), ut=[];
+  const prov=(x,y)=>{const k=key(x,y,f); if(s.gang[k]) ut.push(k);};
   for(let i=0;i<b;i++){prov(u.x+i,u.y-1); prov(u.x+i,u.y+h);}
   for(let j=0;j<h;j++){prov(u.x-1,u.y+j); prov(u.x+b,u.y+j);}
+  return ut;
+}
+const TID={trapp:8,rulletrapp:3,heis:5};   // hvor «langt» det er å bytte etasje
+// Gangruter som kan nås fra inngangen: avstand, forrige rute og hvilken trapp/heis som brukes
+function nett(s){
+  const [ix,iy]=inngang(s), start=key(ix,iy), dist={}, fra={}, lenke={}, hopp={};
+  if(!s.gang[start]) return {dist,fra,lenke};
+  for(const u of s.hus) if(erVei(u.id)){
+    const f=u.f||0, ned=inntil(s,u,f), opp=inntil(s,u,f+1);
+    for(const a of ned) for(const b of opp) for(const [p,q] of [[a,b],[b,a]]){
+      (hopp[p]=hopp[p]||[]).push([q,TID[u.id]]);
+      if(!lenke[p+'>'+q]||TID[u.id]<TID[lenke[p+'>'+q].id]) lenke[p+'>'+q]=u;
+    }
+  }
+  dist[start]=0; const q=[start];
+  for(let n=0;n<q.length;n++){
+    const [f,x,y]=q[n].split(',').map(Number);
+    const naboer=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].map(([a,b])=>[key(a,b,f),1]).concat(hopp[q[n]]||[]);
+    for(const [k,pris] of naboer){
+      const d=dist[q[n]]+pris;
+      if(s.gang[k]&&(dist[k]===undefined||d<dist[k])){dist[k]=d; fra[k]=q[n]; q.push(k);}
+    }
+  }
+  return {dist,fra,lenke};
+}
+// Nærmeste nåbare gangrute inntil et bygg, ellers null (= ingen vei dit)
+function dor(s,n,u){
+  let best=null;
+  for(const k of inntil(s,u,u.f||0)) if(n.dist[k]!==undefined&&(best===null||n.dist[k]<n.dist[best])) best=k;
   return best;
 }
-function vei(n,mal){const p=[mal]; while(n.fra[p[0]]) p.unshift(n.fra[p[0]]); return p.map(k=>k.split(',').slice(1).map(Number));}
-const aapne = (s,n) => s.hus.filter(u=>ITEM[u.id].cat!=='pynt'&&dor(s,n,u)!==null);
+// trapp/heis virker når den er nåbar nede og har gang inntil seg oppe
+const virker=(s,n,u)=>inntil(s,u,u.f||0).some(k=>n.dist[k]!==undefined)&&inntil(s,u,(u.f||0)+1).length>0;
+function vei(n,mal){const p=[mal]; while(n.fra[p[0]]) p.unshift(n.fra[p[0]]); return p.map(k=>{const [f,x,y]=k.split(',').map(Number); return [x,y,f];});}
+const aapne = (s,n) => s.hus.filter(u=>!['pynt','vei'].includes(ITEM[u.id].cat)&&dor(s,n,u)!==null);
 const kapasitet = list => list.filter(erButikk).reduce((a,u)=>a+3+u.niv,0);
 // Fornøydhet for én kunde. Returnerer score og klager.
 function vurder(s,list,besokt,avstand,folk){
@@ -69,5 +90,6 @@ function vurder(s,list,besokt,avstand,folk){
 const oppgrPris = u => Math.round(ITEM[u.id].pris*(u.niv===1?0.8:1.6));
 const salg = u => Math.round(ITEM[u.id].inn*(1+0.5*(u.niv-1)));
 const tomtPris = s => 8000*(1+(s.w-START_W)/2)**2;
+const ETG={2:{pris:12000,lvl:2},3:{pris:35000,lvl:6}}, MAKS_ETG=3;
 const ANSETT_PRIS=1500, LONN_MIN=100, MAKS_RENHOLD=5, MAKS_SOL=40;
-if(typeof module!=='undefined') module.exports={newState,kanPlassere,nett,dor,vei,vurder,nivaa,kravFor,husAt,aapne,key,inngang};
+if(typeof module!=='undefined') module.exports={newState,kanPlassere,nett,dor,vei,vurder,nivaa,kravFor,husAt,aapne,key,inngang,virker};

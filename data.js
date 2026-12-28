@@ -1,8 +1,11 @@
 'use strict';
 // Butikker: b,h = ruter; pris i kr; lvl = nivå som låser opp; inn = salg per kunde
-const CATS = {mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', wc:'Fasiliteter', pynt:'Pynt og trivsel'};
+const CATS = {mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', wc:'Fasiliteter', vei:'Trapper og heis', pynt:'Pynt og trivsel'};
 const ITEMS = [
  ['wc','Toalett','wc',2,1,1500,1,0,'#8aa4b8','🚻'],
+ ['trapp','Trapp','vei',1,2,1000,2,0,'#a7682f','🪜'],
+ ['rulletrapp','Rulletrapp','vei',1,3,8000,4,0,'#4a5568','↗️'],
+ ['heis','Heis','vei',1,1,15000,6,0,'#2a9d8f','🛗'],
  ['benk','Benk','pynt',1,1,400,1,0,'#a7682f','🪑'],
  ['blomst','Blomsterkasse','pynt',1,1,300,1,0,'#d6336c','🌷'],
  ['tre','Innetre','pynt',1,1,800,2,0,'#2f7d3a','🌳'],
@@ -29,7 +32,27 @@ const ITEMS = [
  ['zara','Zara','klar',3,3,34000,9,620,'#222222','🧥'],
  ['bk','Burger King','kafe',3,2,24000,9,380,'#8a4b14','🍟'],
  ['skeidar','Skeidar','hjem',4,3,45000,10,800,'#5b4a3a','🪑'],
+ ['seven','7-Eleven','kiosk',2,1,3500,2,75,'#0b7a4b','🥤'],
+ ['subway','Subway','kafe',2,2,7000,2,140,'#00693c','🥖'],
+ ['bodyshop','The Body Shop','pleie',2,2,7500,3,180,'#0f5c3f','🧴'],
+ ['starbucks','Starbucks','kafe',2,2,9500,3,180,'#00704a','☕'],
+ ['lego','LEGO Store','leker',3,2,13000,3,290,'#d01012','🧱'],
+ ['dunkin','Dunkin\'','kafe',2,2,10500,4,190,'#e5631c','🍩'],
+ ['pandora','Pandora','pleie',2,2,12000,4,260,'#5a4a63','💍'],
+ ['lidl','Lidl','mat',3,2,11000,5,260,'#0050aa','🛒'],
+ ['nike','Nike','sport',3,2,16000,5,380,'#111111','👟'],
+ ['levis','Levi\'s','klar',2,2,12500,5,310,'#a6192e','👖'],
+ ['kfc','KFC','kafe',3,2,18000,6,350,'#a3001b','🍗'],
+ ['adidas','Adidas','sport',3,2,19000,6,400,'#1c2b4a','👟'],
+ ['dominos','Domino\'s','kafe',3,2,20000,7,360,'#006491','🍕'],
+ ['sephora','Sephora','pleie',3,2,26000,7,480,'#1a1a1a','💄'],
+ ['samsung','Samsung','tech',3,2,30000,8,560,'#1428a0','📱'],
+ ['mango','Mango','klar',3,2,27000,8,500,'#3b3029','👚'],
+ ['uniqlo','Uniqlo','klar',3,3,38000,10,700,'#c4001a','🧶'],
+ ['decathlon','Decathlon','sport',4,3,48000,11,850,'#0a6ebd','🏕️'],
+ ['apple','Apple Store','tech',4,3,65000,11,1100,'#55565a','💻'],
+ ['gucci','Gucci','klar',3,3,75000,13,1250,'#0b4b37','👜'],
  ['ikea','IKEA','hjem',5,4,90000,12,1500,'#0058a3','🔩']
 ].map(a=>({id:a[0],navn:a[1],cat:a[2],b:a[3],h:a[4],pris:a[5],lvl:a[6],inn:a[7],farge:a[8],ikon:a[9]}));
 const ITEM = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
-const erButikk = u => !['wc','pynt'].includes(ITEM[u.id].cat);
+const erButikk = u => !['wc','pynt','vei'].includes(ITEM[u.id].cat);
