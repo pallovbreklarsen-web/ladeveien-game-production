@@ -1,11 +1,17 @@
 'use strict';
 // Butikker: b,h = ruter; pris i kr; lvl = nivå som låser opp; inn = salg per kunde
-const CATS = {mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', wc:'Fasiliteter', vei:'Trapper og heis', pynt:'Pynt og trivsel'};
+const CATS = {mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', wc:'Fasiliteter', helse:'Helse', ute:'Utendørs', vei:'Trapper og heis', pynt:'Pynt og trivsel'};
 const ITEMS = [
  ['wc','Toalett','wc',2,1,1500,1,0,'#8aa4b8','🚻'],
  ['trapp','Trapp','vei',1,2,1000,2,0,'#a7682f','🪜'],
  ['rulletrapp','Rulletrapp','vei',1,3,8000,4,0,'#4a5568','↗️'],
  ['heis','Heis','vei',1,1,15000,6,0,'#2a9d8f','🛗'],
+ ['info','Infostand','wc',2,1,2500,2,0,'#2563eb','ℹ️'],
+ ['stell','Stellerom','wc',2,1,3000,2,0,'#d9739f','🍼'],
+ ['bonn','Bønnerom','wc',2,2,4000,3,0,'#5b7fa6','🕊️'],
+ ['fysio','Fysioterapeut','helse',3,2,18000,4,360,'#2563eb','🏃'],
+ ['lege','Legekontor','helse',3,2,22000,4,420,'#0f766e','🩺'],
+ ['tann','Tannlege','helse',3,2,26000,5,480,'#0891b2','🦷'],
  ['benk','Benk','pynt',1,1,400,1,0,'#a7682f','🪑'],
  ['blomst','Blomsterkasse','pynt',1,1,300,1,0,'#d6336c','🌷'],
  ['tre','Innetre','pynt',1,1,800,2,0,'#2f7d3a','🌳'],
@@ -74,5 +80,11 @@ const ITEMS = [
  ['burberry','Burberry','klar',3,3,80000,14,1350,'#8c6a43','🧥'],
  ['ikea','IKEA','hjem',5,4,90000,12,1500,'#0058a3','🔩']
 ].map(a=>({id:a[0],navn:a[1],cat:a[2],b:a[3],h:a[4],pris:a[5],lvl:a[6],inn:a[7],farge:a[8],ikon:a[9]}));
+// det som bygges utenfor senteret (fast plass, ett av hver)
+const UTE={buss:{navn:'Bussholdeplass',ikon:'🚌',pris:8000,lvl:2,tekst:'25 % flere kunder'},
+  lek:{navn:'Lekeplass',ikon:'🛝',pris:6000,lvl:2,tekst:'Gladere kunder'},
+  tog:{navn:'Togstasjon',ikon:'🚆',pris:40000,lvl:5,tekst:'40 % flere kunder'}};
+// oppdiktede superstjerner
+const STJERNER=['Luna Star','Jay Nova','Ruby Skye','Max Diamond','Aria Blaze','Leo Sterling'];
 const ITEM = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 const erButikk = u => !['wc','pynt','vei'].includes(ITEM[u.id].cat);

@@ -3,7 +3,7 @@
 const START_W=10, START_H=12, GANG_PRIS=100;
 function newState(){
   const g={}; for(let y=START_H-4;y<START_H;y++) g['0,5,'+y]=1;
-  return {v:1,navn:'',senter:'',kode:'',minkode:'',penger:20000,poeng:0,score:70,w:START_W,h:START_H,etg:1,gang:g,hus:[],sol:{},renhold:0,robot:0,vaktm:0,vekter:0,t:0};
+  return {v:1,navn:'',senter:'',kode:'',minkode:'',penger:20000,poeng:0,score:70,w:START_W,h:START_H,etg:1,gang:g,hus:[],sol:{},renhold:0,robot:0,nisse:0,ute:{},vaktm:0,vekter:0,t:0};
 }
 const inngang = s => [5, s.h-1];
 const key=(x,y,f=0)=>f+','+x+','+y;
@@ -79,12 +79,15 @@ function vurder(s,list,besokt,avstand,folk){
   if(cats.size<behov) klager.push('Jeg savner flere typer butikker');
   const wcBehov=Math.max(1,Math.ceil(butikker.length/5));
   if(wc<wcBehov){p-=wc?12:30; klager.push(wc?'Det er kø på toalettet':'Det finnes ikke toalett!');} else p+=8;
-  if(avstand>14){p-=Math.min(20,(avstand-14)*2); klager.push('Det var langt å gå');}
   if(folk>kapasitet(list)){p-=15; klager.push('Det er altfor trangt her');}
   p+=Math.min(10,pynt.length*2);
   if(butikker.length>2&&!benker){p-=5; klager.push('Jeg savner en benk å sitte på');}
   const sol=Object.keys(s.sol||{}).length;
   if(sol){p-=Math.min(30,sol*3); if(sol>2) klager.unshift('Det er skittent her! Ansett renhold');}
+  if((s.ute||{}).lek) p+=4;
+  if(s.nisse) p+=6;
+  if(list.some(u=>u.id==='info')){p+=5; avstand*=.7;}   // folk finner fram
+  if(avstand>14){p-=Math.min(20,(avstand-14)*2); klager.push('Det var langt å gå');}
   const odelagt=s.hus.filter(u=>u.feil).length;
   if(odelagt){p-=Math.min(24,odelagt*8); klager.unshift('Noe er ødelagt! Vi trenger en vaktmester');}
   p+=besokt.reduce((a,u)=>a+(u.niv-1)*4,0);
@@ -98,7 +101,8 @@ const ETG={2:{pris:12000,lvl:2},3:{pris:35000,lvl:6}}, MAKS_ETG=3;
 const STAB={renhold:{navn:'Renholdere',en:'renholder',ikon:'🧹',pris:1500,lonn:100,maks:8},
   robot:{navn:'Vaskeroboter',en:'vaskerobot',ikon:'🤖',pris:9000,lonn:25,maks:4,lvl:3,kjop:true},
   vaktm:{navn:'Vaktmestere',en:'vaktmester',ikon:'🔧',pris:2000,lonn:150,maks:3},
-  vekter:{navn:'Vektere',en:'vekter',ikon:'👮',pris:2500,lonn:150,maks:3}};
+  vekter:{navn:'Vektere',en:'vekter',ikon:'👮',pris:2500,lonn:150,maks:3},
+  nisse:{navn:'Julenisse',en:'julenisse',ikon:'🎅',pris:4000,lonn:100,maks:1,lvl:2}};
 const UHELL_NIVAA=2, REPARER_PRIS=600, MAKS_FEIL=3;
 const kanRyke = u => !['pynt'].includes(ITEM[u.id].cat)&&u.id!=='trapp';
 const ANSETT_PRIS=1500, LONN_MIN=100, MAKS_RENHOLD=5, MAKS_SOL=40;
