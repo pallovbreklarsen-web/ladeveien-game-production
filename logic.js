@@ -3,7 +3,7 @@
 const START_W=10, START_H=12, GANG_PRIS=100;
 function newState(){
   const g={}; for(let y=START_H-4;y<START_H;y++) g['0,5,'+y]=1;
-  return {v:1,navn:'',senter:'',kode:'',penger:20000,poeng:0,score:70,w:START_W,h:START_H,gang:g,hus:[],sol:{},renhold:0,t:0};
+  return {v:1,navn:'',senter:'',kode:'',minkode:'',penger:20000,poeng:0,score:70,w:START_W,h:START_H,gang:g,hus:[],sol:{},renhold:0,t:0};
 }
 const inngang = s => [5, s.h-1];
 const key=(x,y,f=0)=>f+','+x+','+y;

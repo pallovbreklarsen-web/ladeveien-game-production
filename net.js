@@ -13,9 +13,13 @@ window.NET=(async()=>{
     async hent(){const v=await get('players/'+uid); return v?JSON.parse(v.d):null;},
     async lagre(s){
       await D.set(D.ref(db,'players/'+uid),{d:JSON.stringify(s)});
+      if(s.minkode) await D.set(D.ref(db,'rescue/'+s.minkode),{owner:uid,d:JSON.stringify(s)});
       if(s.kode) await D.set(D.ref(db,'centers/'+s.kode),{owner:uid,name:s.navn,score:Math.round(s.score),
         d:JSON.stringify({senter:s.senter,w:s.w,h:s.h,gang:s.gang,hus:s.hus,poeng:s.poeng,score:s.score,sol:s.sol})});
+      // knytter vennekoden til den hemmelige koden, så senteret kan flyttes til ny telefon (kan bare settes én gang)
+      if(s.kode&&s.minkode) await D.set(D.ref(db,'eier/'+s.kode),s.minkode).catch(()=>{});
     },
+    async gjenopprett(k){const v=await get('rescue/'+k); return v?JSON.parse(v.d):null;},
     async besok(kode){const v=await get('centers/'+kode); return v?{...JSON.parse(v.d),navn:v.name}:null;}
   };
 })();

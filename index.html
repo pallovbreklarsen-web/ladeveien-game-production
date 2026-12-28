@@ -20,12 +20,15 @@
 <div id="bruker" hidden><form id="brukerskjema"><img src="icon-192.png" alt=""><h2>Lag din bruker</h2>
 <label>Hva vil du hete?<input id="bnavn" maxlength="20" autocomplete="off" placeholder="Kallenavn (ikke fullt navn)"></label>
 <label>Hva heter kjøpesenteret ditt?<input id="bsenter" maxlength="24" autocomplete="off" placeholder="F.eks. Stjernesenteret"></label>
-<button class="ja">Åpne senteret</button><p id="brukerfeil"></p></form></div>
+<button class="ja">Åpne senteret</button><button type="button" id="harbrukt" class="lenke">Jeg har spilt før</button>
+<div id="gammel" hidden><label>Din hemmelige kode<input id="bkode" maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX"></label><button type="button" id="hent">Hent mitt senter</button></div>
+<p id="brukerfeil"></p></form></div>
 <header>
   <button id="stemning"><span id="fjes"></span><b id="score"></b></button>
   <div class="tall"><span class="mynt">kr</span><b id="penger"></b><small id="nivaa"></small><div class="bar"><i id="xp"></i></div></div>
 </header>
 <button id="snu" aria-label="Snu kartet"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 14a9.500 9.500 0 0 1 17-4" fill="none" stroke="#2f6fd0" stroke-width="3.500" stroke-linecap="round"/><path d="M27 4v10H17z" fill="#2f6fd0"/><path d="M25 18a9.500 9.500 0 0 1-17 4" fill="none" stroke="#ff5c8a" stroke-width="3.500" stroke-linecap="round"/><path d="M5 28V18h10z" fill="#ff5c8a"/></svg><span>Snu</span></button>
+<button id="lydknapp" aria-label="Lyd av og på"><i>🔊</i><span>Lyd</span></button>
 <div id="melding"></div>
 <div id="valg"></div>
 <nav id="meny">

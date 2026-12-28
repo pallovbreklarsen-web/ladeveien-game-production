@@ -1,5 +1,5 @@
 // Nettverk først, så nye versjoner slår inn raskt. Øk navnet ved hver versjon.
-const CACHE='kjopesenter-v6';
+const CACHE='kjopesenter-v9';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('kjopesenter-')&&n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

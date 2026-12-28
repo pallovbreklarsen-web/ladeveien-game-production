@@ -26,15 +26,38 @@ $('portskjema').onsubmit=async e=>{
   godkjent=true; settGodkjent(true); visPort(false); kobleSky();
 };
 // ---------- bruker: kallenavn og navn på senteret ----------
+const nyMinKode=()=>(nyKode()+nyKode()).slice(0,10);
+const pen=k=>k.slice(0,5)+'-'+k.slice(5);
+function brukTilstand(t){
+  mine=Object.assign(newState(),t); mine.gang=t.gang||{}; mine.sol=t.sol||{}; mine.hus=t.hus||[];
+  if(!besoker){S=mine; kunder=[]; vaskere=[];} skrivLokalt();
+}
+function kodePanel(){
+  const p=el('div',undefined,'panel'), k=el('button','📋 Kopier koden','knapp');
+  k.onclick=async()=>{try{await navigator.clipboard.writeText(pen(mine.minkode)); toast('Kopiert!');}catch(e){toast('Skriv den ned');}};
+  p.append(el('h3','🔑 Min hemmelige kode'),el('p',pen(mine.minkode),'kode'),el('p','Ta skjermbilde! Med koden får du tilbake senteret hvis du mister det. Ikke gi den til andre.'),k);
+  return p;
+}
+async function hentGammel(){
+  const k=$('bkode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(k.length!==10) return $('brukerfeil').textContent='Koden har 10 tegn';
+  let t; try{t=await net.gjenopprett(k);}catch(e){return $('brukerfeil').textContent='Fikk ikke kontakt. Prøv igjen.';}
+  if(!t) return $('brukerfeil').textContent='Fant ikke koden';
+  brukTilstand(t); mine.minkode=k; endret(); lagreSky(); sentrer();
+  document.activeElement.blur(); $('bruker').hidden=true; toast('Velkommen tilbake til '+mine.senter+'!');
+}
+$('harbrukt').onclick=()=>{$('gammel').hidden=false; $('harbrukt').hidden=true; $('bkode').focus();};
+$('hent').onclick=hentGammel;
 function visBruker(){$('bnavn').value=mine.navn||''; $('bsenter').value=mine.senter||''; $('bruker').hidden=false;}
 function lagreBruker(navn,senter){
   navn=navn.trim(); senter=senter.trim(); if(!navn||!senter) return false;
-  mine.navn=navn; mine.senter=senter; mine.kode=mine.kode||nyKode(); endret(); lagreSky(); return true;
+  mine.navn=navn; mine.senter=senter; mine.kode=mine.kode||nyKode(); mine.minkode=mine.minkode||nyMinKode(); endret(); lagreSky(); return true;
 }
 $('brukerskjema').onsubmit=e=>{
   e.preventDefault();
   if(!lagreBruker($('bnavn').value,$('bsenter').value)) return $('brukerfeil').textContent='Fyll ut begge feltene';
   document.activeElement.blur(); $('bruker').hidden=true; toast('Velkommen til '+mine.senter+'!');
+  ark('Ta vare på koden din',[kodePanel()]);
 };
 async function del(){
   let k=''; try{k=localStorage.getItem(KODE)||'';}catch(e){}
@@ -51,8 +74,12 @@ async function kobleSky(){
     net=await window.NET;
     if(!await net.erMedlem()){godkjent=false; settGodkjent(false); return visPort(true);}
     godkjent=true; settGodkjent(true); visPort(false);
-    const sky=await net.hent();
-    if(sky&&sky.t>mine.t){mine=Object.assign(newState(),sky); mine.gang=sky.gang||{}; mine.sol=sky.sol||{}; mine.hus=sky.hus||[]; if(!besoker){S=mine; kunder=[];} skrivLokalt();}
+    let sky=await net.hent();
+    // har man spilt videre på en annen enhet med samme kode, gjelder den nyeste
+    const annen=mine.minkode?await net.gjenopprett(mine.minkode).catch(()=>null):null;
+    if(annen&&(!sky||annen.t>sky.t)) sky=annen;
+    if(sky&&sky.t>mine.t) brukTilstand(sky);
+    if(mine.navn&&!mine.minkode) mine.minkode=nyMinKode();
     skyKlar=true; dirty=true; hud(); lagreSky();
     if(!mine.navn||!mine.senter) visBruker();
   }catch(e){net=null; toast('Ingen skylagring nå. Lagrer bare på telefonen.');}
@@ -341,6 +368,7 @@ function venner(){
     await lagreSky(); toast(dirty?'Fikk ikke lagret i skyen':'Lagret'); venner();
   };
   ut.push(delknapp,el('h3','Din bruker'),navn,senter,lag);
+  if(mine.minkode) ut.push(kodePanel());
   if(mine.kode){const p=el('div',undefined,'panel'); p.append(el('small','Din vennekode'),el('p',mine.kode,'kode'),el('small','Gi den til venner, så kan de besøke senteret ditt')); ut.push(p);}
   const inn=el('input'); inn.placeholder='Koden til en venn'; inn.maxLength=6; inn.autocapitalize='characters';
   const gaa=el('button','Besøk senteret','knapp bla');
@@ -369,6 +397,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 });
 $('lukk').onclick=lukk;
 $('snu').onclick=snuKart;
+const visLyd=()=>$('lydknapp').querySelector('i').textContent=LYD.av?'🔇':'🔊';
+$('lydknapp').onclick=()=>{LYD.veksle(); visLyd();}; visLyd();
 $('stemning').onclick=()=>{
   const n=nett(S), r=vurder(S,aapne(S,n),[],0,kunder.length);
   toast(r.klager.length?'💬 '+r.klager.join(' · '):'😊 Kundene har det bra!');
@@ -414,7 +444,7 @@ function løkke(nå){
       // fornøyde kunder tiltrekker flere
       nesteKunde=Math.max(.5,4/Math.max(1,n))*(1.6-S.score/100);
     }
-    flyttKunder(dt); flyttVaskere(dt); tegn();
+    flyttKunder(dt); flyttVaskere(dt); LYD.folk(kunder.length); tegn();
   }
   requestAnimationFrame(løkke);
 }

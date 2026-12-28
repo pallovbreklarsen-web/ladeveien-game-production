@@ -284,10 +284,39 @@ function side(a,b,h,c,dor,vinduer){
   for(const t of [t0,t1]){const [i,j]=m(t); boks(i-.04,j-.04,0,.08,.08,22,'#e9ecef');}
   poly([P(...m(t0),22),P(...m(t1),22),P(...m(t1),18),P(...m(t0),18)],'#e9ecef','#00000030',.5);
 }
+// eget, tegnet symbol for hver butikktype (ikke kjedenes logoer)
+function symbol(it,x,y){
+  const id=it.id, c=it.cat;
+  if(c==='dyr'){ell(x,y+2.2,3.4,2.8,it.farge); for(const [dx,dy] of [[-4,-1],[-1.5,-4],[1.5,-4],[4,-1]]) ell(x+dx,y+dy,1.3,1.6,it.farge);}
+  else if(c==='klar'){strek([[x,y-1],[x-6,y+3.5],[x+6,y+3.5],[x,y-1],[x,y-2.5]],it.farge,1.4); G.strokeStyle=it.farge; G.beginPath(); G.arc(x+1.2,y-3.8,1.5,2.4,6.9); G.stroke();}
+  else if(c==='wc'){for(const d of [-3,3]){sirk(x+d,y-3.6,1.6,it.farge); rekt(x+d-1.6,y-1.6,3.2,6,it.farge);}}
+  else{
+    const [v,f,dy]=({narvesen:['polse',null,3],deli:['croissant',null,3],espresso:['kopp','#ffffff',4],peppes:['pizza',null,3],mcd:['burger',null,4],bk:['pommes',null,4.5],
+      xxl:['fotball',null,3.6],gsport:['ski',it.farge,9],meny:['eple','#e5322d',4],kiwi:['banan',null,5],rema:['melk','#1d70c9',4.5],ikea:['lampe','#ffd166',5.5],skeidar:['bamse',null,5],blomster:['tulipan','#ff4d8d',7]})[id]||(c==='hjem'?['pute',it.farge,3.5]:['eple','#e5322d',4]);
+    G.save(); G.translate(x,y); G.scale(v==='ski'?.62:1.05,v==='ski'?.62:1.05); VARE[v](0,dy,f); G.restore();
+  }
+}
+function skilt(it,niv,b,h){
+  const [sx,sy]=P(0,0,41), midt=sx+(b-h)*TW/8, rund=['kafe','kiosk','blom'].includes(it.cat), stor=['mat','sport','hjem'].includes(it.cat);
+  G.font=(it.cat==='klar'?'600 ':'800 ')+'11.5px ui-rounded,-apple-system,system-ui,sans-serif'; G.textAlign='left'; G.textBaseline='middle';
+  const tw=G.measureText(it.navn).width, W=tw+30, H=20, x=midt-W/2, y=sy-13;
+  const boks_=(dx,dy,w,hh,r)=>{G.beginPath(); G.roundRect?G.roundRect(dx,dy,w,hh,r):G.rect(dx,dy,w,hh);};
+  const r=rund?H/2:stor?3:7;
+  // stolper, skygge, plate og lyst felt
+  for(const px of [x+10,x+W-10]) rekt(px-1,y+H,2,7,'#8d8f99');
+  G.fillStyle='#00000030'; boks_(x+1,y+2.5,W,H,r); G.fill();
+  const g=G.createLinearGradient(0,y,0,y+H); g.addColorStop(0,tone(it.farge,1.28)); g.addColorStop(1,it.farge);
+  G.fillStyle=g; boks_(x,y,W,H,r); G.fill(); G.strokeStyle='#ffffff'; G.lineWidth=1.8; G.stroke();
+  if(stor) for(let k=x+22;k<x+W-4;k+=7){sirk(k,y,1.1,'#fff3a0'); sirk(k,y+H,1.1,'#fff3a0');}
+  sirk(x+10,y+H/2,10.5,'#ffffff'); G.strokeStyle=it.farge; G.lineWidth=1.2; G.beginPath(); G.arc(x+10,y+H/2,10.5,0,7); G.stroke();
+  symbol(it,x+10,y+H/2);
+  G.fillStyle='#00000055'; G.fillText(it.navn,x+23.5,y+H/2+1.3); G.fillStyle='#ffffff'; G.fillText(it.navn,x+23,y+H/2+.5);
+  for(let k=0;k<niv-1;k++){G.font='9px sans-serif'; G.fillStyle='#ffd23f'; G.strokeStyle='#8a5a00'; G.lineWidth=.6; G.textAlign='center'; G.strokeText('★',midt-5+k*10+(niv===2?5:0),y-5); G.fillText('★',midt-5+k*10+(niv===2?5:0),y-5);}
+}
 function sprite(u,dorside,dorpos){
   const it=ITEM[u.id], [b,h]=dims(it,u.r), nokkel=[u.id,u.r,u.niv,dorside,dorpos].join();
   let s=spriter.get(nokkel); if(s) return s;
-  const c=document.createElement('canvas'), mx=14, topp=66;
+  const c=document.createElement('canvas'), mx=14, topp=84;
   const w=(b+h)*TW/2+mx*2, ht=(b+h)*TH/2+topp+12, ox=h*TW/2+mx, oy=topp;
   c.width=w*SS; c.height=ht*SS; const forrige=G; G=c.getContext('2d'); G.setTransform(SS,0,0,SS,ox*SS,oy*SS);
   if(it.cat==='pynt'){
@@ -306,13 +335,9 @@ function sprite(u,dorside,dorpos){
     // dørmatte
     const m={N:[dorpos+.2,-.12,.6,.2],S:[dorpos+.2,h-.08,.6,.2],V:[-.12,dorpos+.2,.2,.6],O:[b-.08,dorpos+.2,.2,.6]}[dorside];
     poly(flate(...m),it.farge);
-    // skilt
-    const [sx,sy]=P(0,0,40), midt=sx+(b-h)*TW/8;
-    G.font='bold 10px -apple-system,system-ui,sans-serif'; G.textAlign='center'; G.textBaseline='middle';
-    const tekst=it.navn+(u.niv>1?' '+'★'.repeat(u.niv-1):''), tw=G.measureText(tekst).width+14;
-    G.fillStyle=it.farge; G.strokeStyle='#ffffff'; G.lineWidth=1.5; G.beginPath();
-    G.roundRect?G.roundRect(midt-tw/2,sy-10,tw,16,5):G.rect(midt-tw/2,sy-10,tw,16); G.fill(); G.stroke();
-    G.fillStyle='#ffffff'; G.fillText(tekst,midt,sy-1.5);
+    // store butikker får større skilt
+    const k=1+Math.max(0,b+h-4)*.11, [ax,ay]=P(0,0,34), mx_=ax+(b-h)*TW/8;
+    G.save(); G.translate(mx_,ay); G.scale(k,k); G.translate(-mx_,-ay); skilt(it,u.niv,b,h); G.restore();
   }
   G=forrige; s={c,dx:-ox,dy:-oy,w,h:ht}; spriter.set(nokkel,s); return s;
 }
