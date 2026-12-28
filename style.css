@@ -1,0 +1,33 @@
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#7cc36a;font-family:-apple-system,system-ui,sans-serif;color:#1f2a37}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;border:0;border-radius:14px;background:#fff;min-height:44px;padding:8px 14px;touch-action:manipulation}
+button:disabled{opacity:.4}
+header{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);display:flex;gap:8px}
+#stemning{display:flex;align-items:center;gap:6px;font-size:24px;box-shadow:0 2px 8px #0003}
+#fjes{display:flex}
+.tall{flex:1;background:#fff;border-radius:14px;padding:6px 12px;box-shadow:0 2px 8px #0003;display:flex;flex-direction:column}
+.bar{height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:#3b82f6}
+nav,#valg{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 8px);display:flex;gap:6px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;font-size:22px;padding:6px 0;box-shadow:0 2px 8px #0003}
+nav span{font-size:11px}nav button.pa{background:#1f2a37;color:#fff}
+#valg{bottom:calc(env(safe-area-inset-bottom) + 76px);justify-content:center;flex-wrap:wrap}
+#valg button{box-shadow:0 2px 8px #0003}#valg .ja{background:#16a34a;color:#fff;font-weight:700}
+#melding{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 74px);text-align:center;pointer-events:none}
+#melding div{display:inline-block;background:#1f2a37e6;color:#fff;border-radius:12px;padding:8px 14px;font-size:14px}
+#ark{position:fixed;left:0;right:0;bottom:0;max-height:72%;overflow:auto;background:#f3f4f6;border-radius:20px 20px 0 0;padding:12px 12px calc(env(safe-area-inset-bottom) + 16px);box-shadow:0 -4px 20px #0005}
+.topp{display:flex;justify-content:space-between;align-items:center}h2{margin:0;font-size:18px}h3{font-size:14px;margin:14px 0 6px}
+.kort{display:flex;gap:10px;width:100%;align-items:center;text-align:left;margin-bottom:6px}
+.kort em{font-style:normal;font-size:24px;width:40px;height:40px;border-radius:10px;display:grid;place-items:center}
+.kort span{flex:1}.kort small{display:block;color:#6b7280}
+input{font-size:17px;width:100%;padding:10px;border-radius:12px;border:1px solid #d1d5db;margin-bottom:8px;-webkit-user-select:text;user-select:text}
+.kode{font-size:28px;font-weight:800;letter-spacing:4px;text-align:center;-webkit-user-select:text;user-select:text}
+#port{position:fixed;inset:0;z-index:10;background:#1f2a37;display:grid;place-items:center;padding:24px}
+#port[hidden]{display:none}
+#port form{background:#fff;border-radius:20px;padding:20px;width:100%;max-width:340px;text-align:center}
+#port button{width:100%;background:#16a34a;color:#fff;font-weight:700}
+/* lekne farger */
+header #stemning,.tall{border:2px solid #fff;background:linear-gradient(#fff,#e8f1ff);box-shadow:0 3px 0 #9db4e0,0 4px 10px #0002}
+nav button,#valg button{border:2px solid #fff;background:linear-gradient(#fff,#dceaff);box-shadow:0 3px 0 #7f9bd1,0 4px 10px #0002;font-weight:600}
+#valg .ja{background:linear-gradient(#5fe08a,#22b455);box-shadow:0 3px 0 #15803d}
+.bar i{background:linear-gradient(90deg,#4cc9f0,#7b6cf6)}
