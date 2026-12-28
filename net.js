@@ -14,7 +14,7 @@ window.NET=(async()=>{
     async lagre(s){
       await D.set(D.ref(db,'players/'+uid),{d:JSON.stringify(s)});
       if(s.kode) await D.set(D.ref(db,'centers/'+s.kode),{owner:uid,name:s.navn,score:Math.round(s.score),
-        d:JSON.stringify({w:s.w,h:s.h,gang:s.gang,hus:s.hus,poeng:s.poeng,score:s.score,sol:s.sol})});
+        d:JSON.stringify({senter:s.senter,w:s.w,h:s.h,gang:s.gang,hus:s.hus,poeng:s.poeng,score:s.score,sol:s.sol})});
     },
     async besok(kode){const v=await get('centers/'+kode); return v?{...JSON.parse(v.d),navn:v.name}:null;}
   };

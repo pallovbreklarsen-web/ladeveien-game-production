@@ -11,7 +11,8 @@ function skrivLokalt(){try{localStorage.setItem(LS,JSON.stringify(mine));}catch(
 function endret(){mine.t=Date.now(); dirty=true; skrivLokalt(); hud();}
 let skyKlar=false;
 // Spillkoden sjekkes av databasen (står ikke i koden). Telefonen husker at den er godkjent.
-const MEDLEM='kjopesenter-medlem';
+const MEDLEM='kjopesenter-medlem', KODE='kjopesenter-spillkode';
+const ADRESSE='https://pallovbreklarsen-web.github.io/ladeveien-game-production/';
 const erGodkjent=()=>{try{return localStorage.getItem(MEDLEM)==='1';}catch(e){return false;}};
 const settGodkjent=ja=>{try{ja?localStorage.setItem(MEDLEM,'1'):localStorage.removeItem(MEDLEM);}catch(e){}};
 let godkjent=erGodkjent();
@@ -21,8 +22,28 @@ $('portskjema').onsubmit=async e=>{
   const k=$('portkode').value.trim(); if(!k) return;
   try{net=net||await window.NET;}catch(x){return visPort(true,'Ingen nettforbindelse. Prøv igjen.');}
   try{await net.bliMedlem(k);}catch(x){return visPort(true,'Feil spillkode');}
+  try{localStorage.setItem(KODE,k);}catch(x){}
   godkjent=true; settGodkjent(true); visPort(false); kobleSky();
 };
+// ---------- bruker: kallenavn og navn på senteret ----------
+function visBruker(){$('bnavn').value=mine.navn||''; $('bsenter').value=mine.senter||''; $('bruker').hidden=false;}
+function lagreBruker(navn,senter){
+  navn=navn.trim(); senter=senter.trim(); if(!navn||!senter) return false;
+  mine.navn=navn; mine.senter=senter; mine.kode=mine.kode||nyKode(); endret(); lagreSky(); return true;
+}
+$('brukerskjema').onsubmit=e=>{
+  e.preventDefault();
+  if(!lagreBruker($('bnavn').value,$('bsenter').value)) return $('brukerfeil').textContent='Fyll ut begge feltene';
+  document.activeElement.blur(); $('bruker').hidden=true; toast('Velkommen til '+mine.senter+'!');
+};
+async function del(){
+  let k=''; try{k=localStorage.getItem(KODE)||'';}catch(e){}
+  const text='Bli med på kjøpesenterspillet! '+ADRESSE+'\n'+(k?'Spillkode: '+k:'Spør meg om spillkoden.')+(mine.kode?'\nBesøk senteret mitt med vennekoden '+mine.kode:'');
+  try{
+    if(navigator.share) await navigator.share({text});
+    else{await navigator.clipboard.writeText(text); toast('Kopiert! Lim inn i en melding.');}
+  }catch(e){if(e.name!=='AbortError') toast('Fikk ikke delt');}
+}
 async function lagreSky(){ if(net&&skyKlar&&dirty&&!besoker){dirty=false; try{await net.lagre(mine);}catch(e){dirty=true;}} }
 function nyKode(){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>a[n%a.length]).join('');}
 async function kobleSky(){
@@ -33,6 +54,7 @@ async function kobleSky(){
     const sky=await net.hent();
     if(sky&&sky.t>mine.t){mine=Object.assign(newState(),sky); mine.gang=sky.gang||{}; mine.sol=sky.sol||{}; mine.hus=sky.hus||[]; if(!besoker){S=mine; kunder=[];} skrivLokalt();}
     skyKlar=true; dirty=true; hud(); lagreSky();
+    if(!mine.navn||!mine.senter) visBruker();
   }catch(e){net=null; toast('Ingen skylagring nå. Lagrer bare på telefonen.');}
 }
 
@@ -192,7 +214,7 @@ function hud(){
   const sc=Math.round(S.score), l=nivaa(S.poeng||0);
   $('fjes').innerHTML=fjes(sc); $('score').textContent=sc;
   $('penger').textContent=besoker?'Hos '+S.navn:kr(mine.penger);
-  $('nivaa').textContent='Nivå '+l+' · '+(S.poeng||0)+' poeng';
+  $('nivaa').textContent=(S.senter?String(S.senter).slice(0,24)+' · ':'')+'Nivå '+l+' · '+(S.poeng||0)+' poeng';
   $('xp').style.width=100*((S.poeng||0)-kravFor(l))/(kravFor(l+1)-kravFor(l))+'%';
 }
 function knapper(liste){$('valg').replaceChildren(...liste.map(([t,f,c,av])=>{const b=document.createElement('button'); b.textContent=t; b.onclick=f; if(c)b.className=c; b.disabled=!!av; return b;}));}
@@ -265,14 +287,15 @@ function utvid(){
 function venner(){
   const ut=[];
   if(!net){ut.push(el('p','Krever nettforbindelse til skylagringen. Prøv igjen om litt.')); return ark('Venner',ut);}
+  const delknapp=el('button','📤 Del spillet med en venn','kort'); delknapp.onclick=del;
   const navn=el('input'); navn.placeholder='Kallenavn (ikke fullt navn)'; navn.maxLength=20; navn.value=mine.navn;
-  const lag=el('button',mine.kode?'Lagre navn':'Lag min vennekode','kort');
+  const senter=el('input'); senter.placeholder='Navn på kjøpesenteret'; senter.maxLength=24; senter.value=mine.senter||'';
+  const lag=el('button','Lagre navn','kort');
   lag.onclick=async()=>{
-    if(!navn.value.trim()) return toast('Skriv et kallenavn først');
-    mine.navn=navn.value.trim(); mine.kode=mine.kode||nyKode(); endret(); await lagreSky();
-    if(dirty) toast('Fikk ikke lagret i skyen'); venner();
+    if(!lagreBruker(navn.value,senter.value)) return toast('Skriv begge navnene');
+    await lagreSky(); toast(dirty?'Fikk ikke lagret i skyen':'Lagret'); venner();
   };
-  ut.push(navn,lag);
+  ut.push(delknapp,el('h3','Din bruker'),navn,senter,lag);
   if(mine.kode) ut.push(el('p','Din kode – gi den til venner:'),el('p',mine.kode,'kode'));
   const inn=el('input'); inn.placeholder='Koden til en venn'; inn.maxLength=6; inn.autocapitalize='characters';
   const gaa=el('button','Besøk senteret','kort');
@@ -337,7 +360,7 @@ addEventListener('resize',storrelse); storrelse(); sentrer(); hud();
 let sist=performance.now();
 function løkke(nå){
   const dt=Math.min(.1,(nå-sist)/1000); sist=nå;
-  if(!document.hidden&&godkjent){
+  if(!document.hidden&&godkjent&&$('bruker').hidden){
     nesteKunde-=dt;
     if(nesteKunde<=0){
       const n=aapne(S,nett(S)).filter(erButikk).length;
@@ -353,6 +376,7 @@ requestAnimationFrame(løkke);
 setInterval(lagreSky,15000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){skrivLokalt(); lagreSky();}});
 visPort(!godkjent);
+$('porttips').hidden=!(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone);
 addEventListener('load',kobleSky);
 if(!mine.t) setTimeout(()=>toast('Bygg en Narvesen ved gangen for å få de første kundene!'),600);
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

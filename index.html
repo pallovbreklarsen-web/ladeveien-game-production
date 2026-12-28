@@ -15,7 +15,12 @@
 <body>
 <canvas id="c"></canvas>
 <div id="port" hidden><form id="portskjema"><h2>Spillkode</h2><p>Spillet er privat. Skriv spillkoden du har fått.</p>
+<p id="porttips" hidden><b>Tips:</b> Trykk delingsknappen og «Legg til på Hjem-skjerm» først. Åpne spillet derfra, og skriv koden der.</p>
 <input id="portkode" type="password" autocomplete="off" autocapitalize="off" maxlength="40"><button class="ja">Start</button><p id="portfeil"></p></form></div>
+<div id="bruker" hidden><form id="brukerskjema"><h2>Lag din bruker</h2>
+<label>Hva vil du hete?<input id="bnavn" maxlength="20" autocomplete="off" placeholder="Kallenavn (ikke fullt navn)"></label>
+<label>Hva heter kjøpesenteret ditt?<input id="bsenter" maxlength="24" autocomplete="off" placeholder="F.eks. Stjernesenteret"></label>
+<button class="ja">Åpne senteret</button><p id="brukerfeil"></p></form></div>
 <header>
   <button id="stemning"><span id="fjes"></span><b id="score"></b></button>
   <div class="tall"><b id="penger"></b><small id="nivaa"></small><div class="bar"><i id="xp"></i></div></div>
