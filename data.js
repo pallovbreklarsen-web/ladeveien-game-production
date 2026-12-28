@@ -1,6 +1,6 @@
 'use strict';
 // Butikker: b,h = ruter; pris i kr; lvl = nivå som låser opp; inn = salg per kunde
-const CATS = {mat:'Mat', klar:'Klær', kafe:'Spisesteder', kiosk:'Kiosk', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', wc:'Fasiliteter', pynt:'Pynt og trivsel'};
+const CATS = {mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', wc:'Fasiliteter', pynt:'Pynt og trivsel'};
 const ITEMS = [
  ['wc','Toalett','wc',2,1,1500,1,0,'#8aa4b8','🚻'],
  ['benk','Benk','pynt',1,1,400,1,0,'#a7682f','🪑'],
@@ -12,6 +12,7 @@ const ITEMS = [
  ['rema','Rema 1000','mat',3,2,6000,1,180,'#1d3f94','🛒'],
  ['cubus','Cubus','klar',2,2,4500,1,170,'#333f4f','👕'],
  ['espresso','Espresso House','kafe',2,2,5000,2,110,'#6b3b24','☕'],
+ ['blomster','Mester Grønn','blom',2,2,5000,2,150,'#1f6b3a','💐'],
  ['musti','Musti','dyr',2,2,5500,2,160,'#e0701b','🐶'],
  ['hm','H&M','klar',3,2,9000,3,260,'#c8102e','👗'],
  ['mcd','McDonald\'s','kafe',3,2,12000,3,220,'#b5121b','🍔'],

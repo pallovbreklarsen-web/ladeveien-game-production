@@ -59,41 +59,64 @@ async function kobleSky(){
 }
 
 // ---------- tegning ----------
+// Kartet kan snus i fire retninger. Spillet regner alltid i «verden», bare tegningen snus.
+let vinkel=0;
+const snuPunkt=(x,y)=>[[x,y],[S.h-y,x],[S.w-x,S.h-y],[y,S.w-x]][vinkel];
+const tilbakePunkt=(a,b)=>[[a,b],[b,S.h-a],[S.w-a,S.h-b],[S.w-b,a]][vinkel];
+const snuRute=(x,y)=>snuPunkt(x+.5,y+.5).map(Math.floor);
+function snuHus(u){
+  const [b,h]=dims(ITEM[u.id],u.r), p=snuPunkt(u.x,u.y), q=snuPunkt(u.x+b,u.y+h);
+  return {...u,x:Math.min(p[0],q[0]),y:Math.min(p[1],q[1]),r:(u.r?1:0)^(vinkel&1),orig:u};
+}
+function syn(){
+  const nokler=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>{const [f,x,y]=k.split(',').map(Number); return [key(...snuRute(x,y),f),v];}));
+  const w=vinkel&1?S.h:S.w, h=vinkel&1?S.w:S.h, side=['S','V','N','O'][vinkel];
+  const [ix,iy]=snuRute(...inngang(S));
+  return {w,h,side,pos:side==='S'||side==='N'?ix:iy,gang:nokler(S.gang),sol:nokler(S.sol)};
+}
+function snuKart(){
+  const [a,b]=rutePunkt(innerWidth/2,innerHeight/2), verden=tilbakePunkt(a,b);
+  vinkel=(vinkel+1)%4; spriter.clear();
+  [cam.x,cam.y]=iso(...snuPunkt(...verden));
+}
 const tilSkjerm=(px,py)=>[(px-cam.x)*cam.z+innerWidth/2,(py-cam.y)*cam.z+innerHeight/2];
-function rute(sx,sy){const px=(sx-innerWidth/2)/cam.z+cam.x, py=(sy-innerHeight/2)/cam.z+cam.y; return [Math.floor(px/TW+py/TH),Math.floor(py/TH-px/TW)];}
-function dorInfo(u,n){ // hvilken side døren står på (mot gangen)
-  const [b,h]=dims(ITEM[u.id],u.r), d=dor(S,n,u);
+function rutePunkt(sx,sy){const px=(sx-innerWidth/2)/cam.z+cam.x, py=(sy-innerHeight/2)/cam.z+cam.y; return [px/TW+py/TH,py/TH-px/TW];}
+function rute(sx,sy){const [a,b]=rutePunkt(sx,sy); return tilbakePunkt(Math.floor(a)+.5,Math.floor(b)+.5).map(Math.floor);}
+function dorInfo(v,n){ // hvilken side døren står på (mot gangen), sett fra skjermen
+  const [b,h]=dims(ITEM[v.id],v.r), d=dor(S,n,v.orig);
   if(d===null) return ['S',Math.floor((b-1)/2)];
-  const [,x,y]=d.split(',').map(Number);
-  return y<u.y?['N',x-u.x]:y>=u.y+h?['S',x-u.x]:x<u.x?['V',y-u.y]:['O',y-u.y];
+  const [,wx,wy]=d.split(',').map(Number), [x,y]=snuRute(wx,wy);
+  return y<v.y?['N',x-v.x]:y>=v.y+h?['S',x-v.x]:x<v.x?['V',y-v.y]:['O',y-v.y];
 }
-function bygg(u,n,alfa){
-  const [side,pos]=dorInfo(u,n||nett(S)), s=sprite(u,side,pos), [px,py]=iso(u.x,u.y);
+function bygg(v,n,alfa){
+  const [side,pos]=n?dorInfo(v,n):['S',0], s=sprite(v,side,pos), [px,py]=iso(v.x,v.y);
   G.globalAlpha=alfa||1; G.drawImage(s.c,px+s.dx,py+s.dy,s.w,s.h); G.globalAlpha=1;
-  if(n&&ITEM[u.id].cat!=='pynt'&&dor(S,n,u)===null){const [x,y]=P(u.x+.5,u.y+.5,45); G.font='22px sans-serif'; G.textAlign='center'; G.fillText('⚠️',x,y);}
+  if(n&&ITEM[v.id].cat!=='pynt'&&dor(S,n,v.orig)===null){const [x,y]=P(v.x+.5,v.y+.5,45); G.font='22px sans-serif'; G.textAlign='center'; G.fillText('⚠️',x,y);}
 }
-function kunde(k){
-  if(k.inne){const u=k.inne, [b,h]=dims(ITEM[u.id],u.r);
-    if(u.id==='benk') person(...P(u.x+.3+k.px*.3,u.y+.5,7),k.farge,0,k.pose);
-    else person(...P(u.x+.25+k.px*(b-.5),u.y+.5+k.py*(h-.75)),k.farge,k.gaar?k.fase:0,k.pose);}
-  else person(...P(k.x+.5+k.dx,k.y+.5+k.dy),k.farge,k.sti.length?k.fase:0,k.pose);
+function kunde(k,v){
+  if(v){const [b,h]=dims(ITEM[v.id],v.r);
+    if(v.id==='benk') person(...P(v.x+.3+k.px*.3,v.y+.5,7),k.farge,0,k.pose);
+    else person(...P(v.x+.25+k.px*(b-.5),v.y+.5+k.py*(h-.75)),k.farge,k.gaar?k.fase:0,k.pose);}
+  else person(...P(...snuPunkt(k.x+.5+k.dx,k.y+.5+k.dy)),k.farge,k.sti.length?k.fase:0,k.pose);
 }
 function tegn(){
   const d=devicePixelRatio||1; G=ctx;
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#74b85c'; ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(d*cam.z,0,0,d*cam.z,d*(innerWidth/2-cam.x*cam.z),d*(innerHeight/2-cam.y*cam.z));
-  omgivelser(S); bakken(S);
-  for(const [k,t] of Object.entries(S.sol||{})){const [,x,y]=k.split(',').map(Number); soppel(x,y,t);}
+  const V=syn();
+  omgivelser(V); bakken(V);
+  for(const [k,t] of Object.entries(V.sol)){const [,x,y]=k.split(',').map(Number); soppel(x,y,t);}
   const n=nett(S);
   // tegn bakfra og frem; kunder inne i en butikk tegnes rett etter butikken
-  const ting=S.hus.map(u=>{const [b,h]=dims(ITEM[u.id],u.r); return {x0:u.x,y0:u.y,x1:u.x+b,y1:u.y+h,f:()=>{bygg(u,n); kunder.filter(k=>k.inne===u).forEach(kunde);}};});
-  for(const k of kunder) if(!k.inne) ting.push({x0:k.x+.4,y0:k.y+.4,x1:k.x+.6,y1:k.y+.6,f:()=>kunde(k)});
-  for(const v of vaskere) ting.push({x0:v.x+.4,y0:v.y+.4,x1:v.x+.6,y1:v.y+.6,f:()=>vasker(...P(v.x+.5,v.y+.5),v.sti.length?v.fase:0,v.vent)});
+  const ting=S.hus.map(u=>{const v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r); return {x0:v.x,y0:v.y,x1:v.x+b,y1:v.y+h,f:()=>{bygg(v,n); kunder.filter(k=>k.inne===u).forEach(k=>kunde(k,v));}};});
+  const punkt=(x,y,f)=>{const [a,b]=snuPunkt(x,y); ting.push({x0:a-.1,y0:b-.1,x1:a+.1,y1:b+.1,f});};
+  for(const k of kunder) if(!k.inne) punkt(k.x+.5,k.y+.5,()=>kunde(k));
+  for(const v of vaskere) punkt(v.x+.5,v.y+.5,()=>vasker(...P(...snuPunkt(v.x+.5,v.y+.5)),v.sti.length?v.fase:0,v.vent));
   sorter(ting).forEach(t=>t.f());
-  front(S);
-  if(valgt){const [b,h]=dims(ITEM[valgt.id],valgt.r); poly(flate(valgt.x,valgt.y,b,h),'#ffffff33','#ffffff',3);}
-  if(spok){const [b,h]=dims(ITEM[spok.id],spok.r), ok=kanPlassere(S,spok.id,spok.x,spok.y,spok.r);
-    poly(flate(spok.x,spok.y,b,h),ok?'#16a34a99':'#dc262699','#ffffff',2); bygg({...spok,niv:1},null,.75);}
+  front(V);
+  if(valgt){const v=snuHus(valgt), [b,h]=dims(ITEM[v.id],v.r); poly(flate(v.x,v.y,b,h),'#ffffff33','#ffffff',3);}
+  if(spok){const v=snuHus(spok), [b,h]=dims(ITEM[v.id],v.r), ok=kanPlassere(S,spok.id,spok.x,spok.y,spok.r);
+    poly(flate(v.x,v.y,b,h),ok?'#16a34a99':'#dc262699','#ffffff',2); bygg({...v,niv:1},null,.75);}
 }
 // Rekkefølge i skrå visning: det som ligger helt bak på én akse tegnes først
 function sorter(t){
@@ -182,11 +205,16 @@ function flyttVaskere(dt){
   if(antall){ lonnTid+=dt; if(lonnTid>=60){lonnTid=0; mine.penger=Math.max(0,mine.penger-LONN_MIN*antall); endret();} }
 }
 function ansatte(){
-  const n=mine.renhold, hyr=el('button','➕ Ansett renholder ('+kr(ANSETT_PRIS)+')','kort'), si=el('button','➖ Si opp en renholder','kort');
+  const n=mine.renhold, sol=Object.keys(mine.sol).length;
+  const panel=el('div',undefined,'panel');
+  const folk=el('div',undefined,'folk'); for(let i=0;i<MAKS_RENHOLD;i++) folk.append(el('span','🧹',i<n?'pa':''));
+  panel.append(el('h3','Renholdere'),folk,el('p',n+' av '+MAKS_RENHOLD+' ansatt · lønn '+kr(LONN_MIN)+' per minutt for hver'),
+    el('p',sol?'🫧 Søl på gulvet nå: '+sol:'✨ Skinnende rent!','merke'+(sol?' rod':' gronn')));
+  const hyr=el('button','Ansett renholder · '+kr(ANSETT_PRIS),'knapp gronn'), si=el('button','Si opp en renholder','knapp');
   hyr.disabled=n>=MAKS_RENHOLD||mine.penger<ANSETT_PRIS; si.disabled=!n;
   hyr.onclick=()=>{mine.penger-=ANSETT_PRIS; mine.renhold++; endret(); ansatte();};
   si.onclick=()=>{mine.renhold--; endret(); ansatte();};
-  ark('Ansatte',[el('p','Renholdere: '+n+' av '+MAKS_RENHOLD+' · lønn '+kr(LONN_MIN)+' per minutt for hver'),el('p','Søl på gulvet nå: '+Object.keys(mine.sol).length),hyr,si]);
+  ark('Ansatte',[panel,hyr,si]);
 }
 function ferdig(k,list){
   kunder.splice(kunder.indexOf(k),1);
@@ -210,33 +238,50 @@ function fjes(sc){
   return `<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17" fill="${f}"/><circle cx="12" cy="14" r="2.5"/><circle cx="24" cy="14" r="2.5"/><path d="${m}" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
 const kr=n=>Math.round(n).toLocaleString('nb-NO')+' kr';
+const tall=n=>Math.round(n).toLocaleString('nb-NO');
 function hud(){
   const sc=Math.round(S.score), l=nivaa(S.poeng||0);
   $('fjes').innerHTML=fjes(sc); $('score').textContent=sc;
-  $('penger').textContent=besoker?'Hos '+S.navn:kr(mine.penger);
+  $('penger').textContent=besoker?'Hos '+S.navn:tall(mine.penger);
   $('nivaa').textContent=(S.senter?String(S.senter).slice(0,24)+' · ':'')+'Nivå '+l+' · '+(S.poeng||0)+' poeng';
   $('xp').style.width=100*((S.poeng||0)-kravFor(l))/(kravFor(l+1)-kravFor(l))+'%';
 }
 function knapper(liste){$('valg').replaceChildren(...liste.map(([t,f,c,av])=>{const b=document.createElement('button'); b.textContent=t; b.onclick=f; if(c)b.className=c; b.disabled=!!av; return b;}));}
 function nullstill(){modus=null; spok=null; valgt=null; knapper([]); document.querySelectorAll('nav button').forEach(b=>b.classList.remove('pa'));}
-function ark(tittel,noder){$('arktittel').textContent=tittel; $('arkinn').replaceChildren(...noder); $('ark').hidden=false;}
-const lukk=()=>{$('ark').hidden=true;};
+function ark(tittel,noder){$('valg').hidden=true; $('arktittel').textContent=tittel; $('arkinn').replaceChildren(...noder); $('ark').hidden=false;}
+const lukk=()=>{$('ark').hidden=true; $('valg').hidden=false;};
 const el=(tag,txt,cls)=>{const e=document.createElement(tag); if(txt!==undefined)e.textContent=txt; if(cls)e.className=cls; return e;};
 
+// bilde av butikken til byggemenyen
+const bilder=new Map();
+function bilde(id){
+  let url=bilder.get(id); if(url) return url;
+  const s=sprite({id,r:0,niv:1},'S',0), c=document.createElement('canvas'); c.width=300; c.height=220;
+  // klipp bort tom plass rundt, så motivet fyller kortet
+  const d=s.c.getContext('2d').getImageData(0,0,s.c.width,s.c.height).data, W=s.c.width;
+  let x0=W,y0=s.c.height,x1=0,y1=0;
+  for(let y=0;y<s.c.height;y+=2) for(let x=0;x<W;x+=2) if(d[(y*W+x)*4+3]>60){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const bw=x1-x0+2, bh=y1-y0+2, k=Math.min(284/bw,206/bh,1.6);
+  c.getContext('2d').drawImage(s.c,x0,y0,bw,bh,(300-bw*k)/2,(220-bh*k)/2,bw*k,bh*k);
+  url=c.toDataURL(); bilder.set(id,url); spriter.delete([id,0,1,'S',0].join()); return url;
+}
+let fane='alle';
 function butikkliste(){
-  const l=nivaa(mine.poeng), ut=[];
-  for(const [c,navn] of Object.entries(CATS)){
-    ut.push(el('h3',navn));
-    for(const it of ITEMS.filter(i=>i.cat===c)){
-      const b=el('button',undefined,'kort'), e=el('em',it.ikon), s=el('span',it.navn);
-      e.style.background=it.farge;
-      s.append(el('small',it.lvl>l?'🔒 Nivå '+it.lvl:kr(it.pris)+' · '+it.b*it.h+' ruter'+(it.inn?' · '+kr(it.inn)+' per salg':'')));
-      b.append(e,s); b.disabled=it.lvl>l||it.pris>mine.penger;
-      b.onclick=()=>velgPlass(it.id);
-      ut.push(b);
-    }
+  const l=nivaa(mine.poeng), faner=el('div',undefined,'faner'), nett_=el('div',undefined,'rutenett');
+  for(const [c,navn] of [['alle','Alle'],...Object.entries(CATS)]){
+    const f=el('button',navn,c===fane?'pa':''); f.onclick=()=>{fane=c; butikkliste(); $('ark').scrollTop=0;}; faner.append(f);
   }
-  ark('Bygg',ut);
+  // det du kan bygge nå vises først
+  for(const it of ITEMS.filter(i=>fane==='alle'||i.cat===fane).sort((a,b)=>(a.lvl>l)-(b.lvl>l)||(a.cat==='pynt')-(b.cat==='pynt')||a.pris-b.pris)){
+    const last=it.lvl>l, b=el('button',undefined,'flis'+(last?' last':'')), img=el('img'), navn=el('b',it.navn);
+    b.style.setProperty('--f',it.farge); img.src=bilde(it.id); img.alt='';
+    b.append(img,navn,el('small',last?'🔒 Nivå '+it.lvl:it.inn?'+'+tall(it.inn)+' kr per salg':it.cat==='wc'?'Alle trenger det':'Gjør kundene glade'),
+      el('span',tall(it.pris)+' kr','pris'+(!last&&it.pris>mine.penger?' dyr':'')));
+    b.disabled=last||it.pris>mine.penger;
+    b.onclick=()=>velgPlass(it.id);
+    nett_.append(b);
+  }
+  ark('Bygg',[faner,nett_]);
 }
 function velgPlass(id){
   lukk(); modus='plass';
@@ -287,18 +332,18 @@ function utvid(){
 function venner(){
   const ut=[];
   if(!net){ut.push(el('p','Krever nettforbindelse til skylagringen. Prøv igjen om litt.')); return ark('Venner',ut);}
-  const delknapp=el('button','📤 Del spillet med en venn','kort'); delknapp.onclick=del;
+  const delknapp=el('button','📤 Del spillet med en venn','knapp gronn'); delknapp.onclick=del;
   const navn=el('input'); navn.placeholder='Kallenavn (ikke fullt navn)'; navn.maxLength=20; navn.value=mine.navn;
   const senter=el('input'); senter.placeholder='Navn på kjøpesenteret'; senter.maxLength=24; senter.value=mine.senter||'';
-  const lag=el('button','Lagre navn','kort');
+  const lag=el('button','Lagre navn','knapp');
   lag.onclick=async()=>{
     if(!lagreBruker(navn.value,senter.value)) return toast('Skriv begge navnene');
     await lagreSky(); toast(dirty?'Fikk ikke lagret i skyen':'Lagret'); venner();
   };
   ut.push(delknapp,el('h3','Din bruker'),navn,senter,lag);
-  if(mine.kode) ut.push(el('p','Din kode – gi den til venner:'),el('p',mine.kode,'kode'));
+  if(mine.kode){const p=el('div',undefined,'panel'); p.append(el('small','Din vennekode'),el('p',mine.kode,'kode'),el('small','Gi den til venner, så kan de besøke senteret ditt')); ut.push(p);}
   const inn=el('input'); inn.placeholder='Koden til en venn'; inn.maxLength=6; inn.autocapitalize='characters';
-  const gaa=el('button','Besøk senteret','kort');
+  const gaa=el('button','Besøk senteret','knapp bla');
   gaa.onclick=async()=>{
     const k=inn.value.trim().toUpperCase(); if(!/^[A-Z0-9]{6}$/.test(k)) return toast('Koden har 6 tegn');
     try{const v=await net.besok(k); if(!v) return toast('Fant ikke koden'); besokStart(v);}catch(e){toast('Fikk ikke hentet senteret');}
@@ -323,6 +368,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
     knapper([['✓ Ferdig',nullstill,'ja']]);}
 });
 $('lukk').onclick=lukk;
+$('snu').onclick=snuKart;
 $('stemning').onclick=()=>{
   const n=nett(S), r=vurder(S,aapne(S,n),[],0,kunder.length);
   toast(r.klager.length?'💬 '+r.klager.join(' · '):'😊 Kundene har det bra!');
@@ -338,7 +384,7 @@ cv.addEventListener('pointermove',e=>{
   if(fingre.size===1){
     if(Math.hypot(ny[0]-start[0],ny[1]-start[1])>8) flyttet=true;
     if(flyttet){cam.x-=(ny[0]-f[0])/cam.z; cam.y-=(ny[1]-f[1])/cam.z;}
-  }else{const [a,b]=[...fingre.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(klyp) cam.z=Math.max(.4,Math.min(2.5,cam.z*d/klyp)); klyp=d;}
+  }else{const [a,b]=[...fingre.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(klyp) cam.z=Math.max(.4,Math.min(3.5,cam.z*d/klyp)); klyp=d;}
 });
 function slipp(e){
   if(!fingre.delete(e.pointerId)) return;
@@ -354,7 +400,7 @@ cv.addEventListener('pointerup',slipp); cv.addEventListener('pointercancel',slip
 
 // ---------- oppstart ----------
 function storrelse(){const d=devicePixelRatio||1; cv.width=innerWidth*d; cv.height=innerHeight*d;}
-function sentrer(){const [x,y]=iso(inngang(S)[0]+.5,S.h-4); cam={x,y,z:Math.max(.8,Math.min(1.5,innerWidth/300))};}
+function sentrer(){const [x,y]=iso(...snuPunkt(inngang(S)[0]+.5,S.h-4)); cam={x,y,z:Math.max(.8,Math.min(1.5,innerWidth/300))};}
 mine=Object.assign(newState(),les()||{}); S=mine;
 addEventListener('resize',storrelse); storrelse(); sentrer(); hud();
 let sist=performance.now();

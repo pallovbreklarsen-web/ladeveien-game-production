@@ -1,6 +1,6 @@
 'use strict';
 // All grafikk. Koordinater i ruter (i,j) og høyde z i piksler.
-const TW=64, TH=32, SS=3; // SS = oppløsning på forhåndstegnede bygg
+const TW=64, TH=32, SS=4; // SS = oppløsning på forhåndstegnede bygg
 const iso=(x,y)=>[(x-y)*TW/2,(x+y)*TH/2];
 let G=null; // lerretet det tegnes på nå
 const P=(i,j,z=0)=>[(i-j)*TW/2,(i+j)*TH/2-z];
@@ -28,8 +28,9 @@ function tre(i,j,s=1){
   for(const [dx,dz,r,c] of [[-7,20,9,'#2f7d3a'],[7,21,9,'#35893f'],[0,28,11,'#43a04a'],[-3,31,6,'#62b85a']]){G.fillStyle=c; G.beginPath(); G.arc(x+dx*s,y-dz*s,r*s,0,7); G.fill();}
 }
 function blomster(i,j){
-  boks(i-.32,j-.32,0,.64,.64,5,'#c9b79c'); poly(flate(i-.27,j-.27,.54,.54,5),'#5b3a29');
-  let n=0; for(let a=-.18;a<=.2;a+=.18) for(let b=-.18;b<=.2;b+=.18){prikk(i+a,j+b,7,3,'#3d8b40'); prikk(i+a,j+b,10,2.3,['#ff4d6d','#ffd23f','#ff8fab','#ffffff','#9d4edd'][n++%5]);}
+  boks(i-.36,j-.36,0,.72,.72,6,'#c9b79c'); poly(flate(i-.31,j-.31,.62,.62,6),'#5b3a29');
+  const liste=[['tulipan','#ff4d6d'],['solsikke'],['rose','#d00033'],['prestekrage'],['tulipan','#ffd23f'],['rose','#ff8fab'],['tulipan','#9d4edd']];
+  let n=0; for(const [a,b] of [[-.2,-.2],[0,-.2],[-.2,0],[.2,-.2],[0,0],[-.2,.2],[.2,0],[0,.2],[.2,.2]]){const [t,c]=liste[n++%liste.length]; const [x,y]=P(i+a,j+b,6); VARE[t](x,y,c);}
 }
 function benk(i,j){
   skygge(i,j,17);
@@ -71,75 +72,198 @@ function ballonger(i,j){
 }
 const dukke=(i,j,c)=>{skygge(i,j,6); boks(i-.03,j-.03,0,.06,.06,7,'#999999'); boks(i-.09,j-.07,7,.18,.14,10,c); prikk(i,j,20,2.8,'#e8e2da');};
 
-// ---------- innredning per butikktype ----------
-function hylle(i,j,w,d,h,n,varer){
-  boks(i,j,0,w,d,h,'#d9d4cb');
-  const langs=w>=d, len=langs?w:d;
-  for(let z=3;z<h;z+=6) for(let t=.04,k=0;t<len-.08;t+=.13,k++){
-    const c=varer?varer[(k+n+z)%varer.length]:fg(k*3+n+z);
-    if(langs) boks(i+t,j+d,z,.09,.02,4,c); else boks(i+w,j+t,z,.02,.09,4,c);
+// ---------- gjenkjennelige varer (tegnes rett mot spilleren; x,y = bunnen av varen) ----------
+const ell=(x,y,rx,ry,c,rot=0)=>{G.fillStyle=c; G.beginPath(); G.ellipse(x,y,rx,ry,rot,0,7); G.fill();};
+const sirk=(x,y,r,c)=>ell(x,y,r,r,c);
+const rekt=(x,y,w,h,c)=>{G.fillStyle=c; G.fillRect(x,y,w,h);};
+const strek=(pts,c,lw=.8)=>{G.strokeStyle=c; G.lineWidth=lw; G.lineCap='round'; G.beginPath(); pts.forEach((p,i)=>i?G.lineTo(...p):G.moveTo(...p)); G.stroke();};
+const form=(pts,c,kant='#0000003a')=>poly(pts,c,kant,.35);
+function blomst1(x,y,type,c){ // én blomst med stilk og blader
+  strek([[x,y],[x,y-7]],'#2e8b3a',.8); ell(x-1.6,y-3,1.9,.8,'#3fa34d',.6); ell(x+1.6,y-4,1.9,.8,'#3fa34d',-.6);
+  if(type===0){form([[x-2.4,y-11],[x-1.1,y-9.4],[x,y-11.4],[x+1.1,y-9.4],[x+2.4,y-11],[x+2,y-7.4],[x,y-6.4],[x-2,y-7.4]],c);} // tulipan
+  else if(type===1){sirk(x,y-9,2.8,c); strek([[x-1.4,y-9.4],[x,y-10.6],[x+1.4,y-9],[x,y-7.8],[x-.8,y-9],[x+.3,y-9.4]],'#00000055',.5);} // rose
+  else{const n=type===2?10:8, k=type===2?'#ffd21f':'#ffffff'; for(let a=0;a<n;a++){const v=a*6.283/n; ell(x+Math.cos(v)*2.5,y-9+Math.sin(v)*2.5,1.9,.9,k,v);} sirk(x,y-9,1.6,type===2?'#6b3f17':'#ffc400');} // solsikke, prestekrage
+}
+const VARE={
+  tskjorte:(x,y,c)=>form([[x-2,y-8],[x-4.5,y-6.4],[x-3.4,y-4.4],[x-2.4,y-5],[x-2.4,y],[x+2.4,y],[x+2.4,y-5],[x+3.4,y-4.4],[x+4.5,y-6.4],[x+2,y-8],[x,y-7]],c),
+  kjole:(x,y,c)=>{form([[x-1.8,y-9],[x+1.8,y-9],[x+1.2,y-5.6],[x+4,y],[x-4,y],[x-1.2,y-5.6]],c); rekt(x-1.3,y-6,2.6,.8,'#ffffffcc');},
+  bukse:(x,y,c)=>{form([[x-2.6,y-9],[x+2.6,y-9],[x+3,y],[x+.8,y],[x,y-5.6],[x-.8,y],[x-3,y]],c); rekt(x-2.6,y-9,5.2,1,'#5a3b22');},
+  dress:(x,y,c)=>{form([[x-3.4,y-8],[x,y-9],[x+3.4,y-8],[x+3,y],[x-3,y]],c); form([[x-1.4,y-8.6],[x,y-4],[x+1.4,y-8.6]],'#ffffff'); strek([[x,y-7.8],[x,y-4]],'#c1121f',1);},
+  brettet:(x,y,c)=>{for(let k=0;k<3;k++){rekt(x-3.4,y-2-k*2.1,6.8,1.9,k===1?tone(c,1.4):c); rekt(x-1,y-2-k*2.1,2,.7,'#ffffffaa');}},
+  sko:(x,y,c)=>{form([[x-4,y],[x-4,y-3.6],[x-1.6,y-4],[x,y-2.4],[x+3.8,y-1.8],[x+4.2,y]],c); rekt(x-4,y-.8,8.2,.9,'#ffffff'); strek([[x-1.4,y-3],[x+.2,y-2.2]],'#fff',.5);},
+  eple:(x,y,c='#e5322d')=>{sirk(x-1.1,y-2.8,2.5,c); sirk(x+1.1,y-2.8,2.5,c); strek([[x,y-4.8],[x+.6,y-6.6]],'#5b3a1a',.7); ell(x+1.8,y-6.2,1.5,.8,'#3fa34d',-.4); sirk(x-1.8,y-3.6,.7,'#ffffff99');},
+  banan:(x,y)=>{for(const d of [0,1.6]){G.strokeStyle=d?'#f4c20d':'#ffe135'; G.lineWidth=2; G.lineCap='round'; G.beginPath(); G.arc(x-.5+d*.4,y-6.4+d,4.6,.35,2.2); G.stroke();} sirk(x+3.8,y-5,.7,'#5b3a1a');},
+  gulrot:(x,y)=>{for(const d of [-2,1.4]){form([[x+d-1.3,y-5],[x+d+1.3,y-5],[x+d+.2,y]],'#f77f00'); strek([[x+d,y-5],[x+d-1.2,y-7.6]],'#3fa34d',.8); strek([[x+d,y-5],[x+d+1.2,y-7.6]],'#3fa34d',.8);}},
+  melk:(x,y,c='#1d70c9')=>{rekt(x-2.4,y-7,4.8,7,'#ffffff'); form([[x-2.4,y-7],[x,y-9],[x+2.4,y-7]],'#e9ecef'); rekt(x-2.4,y-4.6,4.8,2.6,c); sirk(x,y-3.3,.8,'#fff');},
+  brod:(x,y)=>{ell(x,y-2.6,4.2,2.8,'#c8833a'); ell(x,y-3.4,3.6,1.8,'#e0a458'); for(const d of [-1.8,0,1.8]) strek([[x+d-.6,y-4.4],[x+d+.6,y-2.6]],'#9c5f22',.7);},
+  flaske:(x,y,c)=>{rekt(x-1.6,y-6.6,3.2,6.6,c); rekt(x-.7,y-9.2,1.4,2.8,c); rekt(x-.8,y-10,1.6,1,'#e63946'); rekt(x-1.6,y-4.6,3.2,2.2,'#fff8');},
+  eske:(x,y,c)=>{rekt(x-2.8,y-8,5.6,8,c); rekt(x-2.8,y-8,5.6,1.8,'#ffffffcc'); sirk(x,y-3.2,1.7,'#ffe066'); sirk(x+.5,y-3.6,.6,'#c8833a');},
+  hermetikk:(x,y,c)=>{rekt(x-2.3,y-5,4.6,5,'#c9ced6'); rekt(x-2.3,y-3.9,4.6,2.8,c); ell(x,y-5,2.3,.9,'#eef1f4');},
+  ost:(x,y)=>{form([[x-4,y],[x-4,y-3],[x+4,y-6],[x+4,y]],'#ffd23f'); sirk(x-1.5,y-1.8,.9,'#d99a00'); sirk(x+2,y-3,.7,'#d99a00');},
+  tulipan:(x,y,c)=>blomst1(x,y,0,c), rose:(x,y,c)=>blomst1(x,y,1,c), solsikke:(x,y)=>blomst1(x,y,2), prestekrage:(x,y)=>blomst1(x,y,3),
+  fisk:(x,y,c='#ff7b00')=>{ell(x-.5,y-2.5,3,1.9,c); form([[x+2,y-2.5],[x+4.6,y-4.6],[x+4.6,y-.4]],c); sirk(x-2,y-3,.55,'#111');},
+  hund:(x,y,c='#b5762e')=>{ell(x,y-3,3.6,3,c); sirk(x-1,y-7.4,2.9,c); ell(x-3.6,y-7.2,1.2,2.4,'#6f4518',.3); ell(x+1.6,y-7.2,1.2,2.4,'#6f4518',-.3); ell(x-1,y-6.3,1.6,1.2,'#f3ddbd'); sirk(x-1,y-6.8,.6,'#111'); sirk(x-2,y-8.2,.5,'#111'); sirk(x,y-8.2,.5,'#111'); strek([[x+3.2,y-3],[x+5,y-6]],c,1.2);},
+  katt:(x,y,c='#8d8f99')=>{ell(x,y-3,3,3,c); sirk(x,y-7,2.7,c); form([[x-2.6,y-8],[x-2.2,y-11],[x-.6,y-9.4]],c); form([[x+2.6,y-8],[x+2.2,y-11],[x+.6,y-9.4]],c); sirk(x-1,y-7.3,.55,'#1b4332'); sirk(x+1,y-7.3,.55,'#1b4332'); sirk(x,y-6.3,.45,'#ff8fab'); strek([[x+2.6,y-1.5],[x+4.8,y-4],[x+4,y-6]],c,1.2);},
+  kanin:(x,y)=>{ell(x,y-2.8,3,2.8,'#f1ede8'); sirk(x,y-6.6,2.4,'#f1ede8'); ell(x-1.1,y-10,1,2.8,'#f1ede8',-.15); ell(x+1.1,y-10,1,2.8,'#f1ede8',.15); ell(x-1.1,y-10,.4,1.8,'#ffafc5',-.15); sirk(x-.9,y-7,.5,'#111'); sirk(x+.9,y-7,.5,'#111');},
+  sekk:(x,y,c)=>{form([[x-3.4,y],[x-3,y-8],[x+3,y-8],[x+3.4,y]],c); rekt(x-3,y-8.8,6,1.2,'#00000055'); sirk(x,y-3.8,2,'#fff'); sirk(x,y-3.4,.8,'#6f4518'); for(const d of [-1,0,1]) sirk(x+d,y-4.9,.4,'#6f4518');},
+  bein:(x,y)=>{strek([[x-2.6,y-2.6],[x+2.6,y-2.6]],'#f8f1e0',1.8); for(const dx of [-2.9,2.9]){sirk(x+dx,y-3.6,1.2,'#f8f1e0'); sirk(x+dx,y-1.6,1.2,'#f8f1e0');}},
+  fotball:(x,y)=>{sirk(x,y-3.6,3.6,'#ffffff'); form([[x,y-5.2],[x+1.5,y-4],[x+.9,y-2.3],[x-.9,y-2.3],[x-1.5,y-4]],'#111'); for(let a=0;a<5;a++){const v=a*1.257-1.57; sirk(x+Math.cos(v)*3.1,y-3.6+Math.sin(v)*3.1,.7,'#111');} G.strokeStyle='#333'; G.lineWidth=.4; G.beginPath(); G.arc(x,y-3.6,3.6,0,7); G.stroke();},
+  basket:(x,y)=>{sirk(x,y-3.6,3.6,'#f77f00'); strek([[x-3.6,y-3.6],[x+3.6,y-3.6]],'#3a1f00',.5); strek([[x,y-7.2],[x,y]],'#3a1f00',.5);},
+  manual:(x,y)=>{strek([[x-3,y-2.6],[x+3,y-2.6]],'#aeb4bd',1.4); for(const dx of [-3.6,3.6]){rekt(x+dx-1,y-5,2,4.8,'#2b2d42');}},
+  ski:(x,y,c)=>{for(const d of [-1.6,1.6]){strek([[x+d,y],[x+d,y-17],[x+d+1,y-19]],c,1.5); rekt(x+d-.9,y-8,1.8,1.6,'#222');}},
+  sykkel:(x,y,c='#e63946')=>{G.strokeStyle='#222'; G.lineWidth=1.3; for(const dx of [-6,6]){G.beginPath(); G.arc(x+dx,y-4.5,4.5,0,7); G.stroke(); sirk(x+dx,y-4.5,.8,'#888');} strek([[x-6,y-4.5],[x-1,y-11],[x+5,y-10],[x,y-4.5],[x-6,y-4.5]],c,1.2); strek([[x-1,y-11],[x,y-4.5]],c,1.2); strek([[x+6,y-4.5],[x+4,y-13],[x+6.5,y-13.5]],c,1.2); strek([[x-3,y-12],[x+.5,y-12]],'#222',1.5);},
+  bamse:(x,y,c='#c68642')=>{ell(x,y-3,3,3.2,c); sirk(x,y-7.6,2.7,c); sirk(x-2.2,y-9.6,1.2,c); sirk(x+2.2,y-9.6,1.2,c); ell(x,y-6.8,1.3,1,'#f3ddbd'); sirk(x-.9,y-8.3,.45,'#111'); sirk(x+.9,y-8.3,.45,'#111'); sirk(x,y-7.1,.45,'#111'); sirk(x-2.4,y-1,1.3,c); sirk(x+2.4,y-1,1.3,c);},
+  lampe:(x,y,c='#ffd166')=>{ell(x,y-.6,2.4,.9,'#555'); strek([[x,y-.6],[x,y-7]],'#555',1); form([[x-2,y-11],[x+2,y-11],[x+3.6,y-6.4],[x-3.6,y-6.4]],c); ell(x,y-6.2,3.4,1,'#fff3b0aa');},
+  pute:(x,y,c)=>{form([[x-4,y-7],[x,y-6],[x+4,y-7],[x+3,y-3.5],[x+4,y],[x,y-1],[x-4,y],[x-3,y-3.5]],c); sirk(x,y-3.5,.8,'#ffffffcc');},
+  vase:(x,y,c)=>{blomst1(x-1,y-3,0,'#ff4d6d'); blomst1(x+1.4,y-4,3); form([[x-1.4,y-6],[x+1.4,y-6],[x+1,y-4.6],[x+2.8,y-2],[x+1.6,y],[x-1.6,y],[x-2.8,y-2],[x-1,y-4.6]],c);},
+  boker:(x,y)=>{['#c1121f','#1d3557','#2a9d8f','#e9c46a'].forEach((c,k)=>rekt(x-3.6+k*1.9,y-7+(k%2),1.7,7-(k%2),c));},
+  burger:(x,y)=>{ell(x,y-1.4,4,1.5,'#d98c3f'); rekt(x-4,y-3.6,8,1.6,'#6b3419'); rekt(x-4.2,y-4.4,8.4,.9,'#59b32c'); rekt(x-4,y-5,8,.8,'#ffd23f'); G.fillStyle='#e9a04f'; G.beginPath(); G.arc(x,y-5,4,Math.PI,0); G.fill(); for(const d of [-2,0,2]) sirk(x+d,y-7.4+Math.abs(d)*.3,.4,'#fff3d0');},
+  pommes:(x,y)=>{for(let k=0;k<5;k++) rekt(x-2.8+k*1.2,y-9+(k%2)*1.4,.9,5,'#ffd23f'); form([[x-3.2,y-5.6],[x+3.2,y-5.6],[x+2,y],[x-2,y]],'#d62828'); sirk(x,y-2.8,1,'#ffd23f');},
+  brus:(x,y,c='#d62828')=>{form([[x-2.4,y-7],[x+2.4,y-7],[x+1.7,y],[x-1.7,y]],c); ell(x,y-7,2.5,.9,'#fff'); strek([[x+.4,y-7],[x+1.6,y-10.6]],'#fff',.9); rekt(x-2,y-4.6,4,1.6,'#fff');},
+  pizza:(x,y)=>{ell(x,y-2.5,5.4,2.9,'#d98c3f'); ell(x,y-2.7,4.4,2.2,'#ffd23f'); for(const [a,b] of [[-2,-.4],[1.4,-1],[.2,.9],[2.6,.4],[-.6,-1.1]]) ell(x+a,y-2.7+b,.9,.6,'#c1121f'); strek([[x,y-2.7],[x+4.4,y-2.7]],'#b5651d',.5);},
+  kopp:(x,y,c='#ffffff')=>{ell(x,y-.5,3.8,1.2,'#e9ecef'); form([[x-2.6,y-5],[x+2.6,y-5],[x+1.8,y-.8],[x-1.8,y-.8]],c); ell(x,y-5,2.6,.9,'#6f4518'); G.strokeStyle=c; G.lineWidth=1; G.beginPath(); G.arc(x+3,y-3,1.3,-1.4,1.6); G.stroke(); strek([[x-1,y-6.4],[x,y-8],[x-.6,y-9.4]],'#ffffffcc',.6);},
+  kake:(x,y,c='#ff8fab')=>{form([[x-3,y-3.6],[x+3,y-3.6],[x+2.2,y],[x-2.2,y]],'#c8833a'); sirk(x-1.6,y-4.6,1.9,c); sirk(x+1.6,y-4.6,1.9,c); sirk(x,y-6.2,2,c); sirk(x,y-8.4,1,'#d00000');},
+  croissant:(x,y)=>{for(const [dx,dy,r] of [[-3.4,-1.6,1.3],[-1.8,-2.8,1.9],[0,-3.2,2.3],[1.8,-2.8,1.9],[3.4,-1.6,1.3]]) sirk(x+dx,y+dy,r,'#d9933d'); strek([[x-1,y-4.8],[x-.4,y-1.4]],'#a5662a',.5); strek([[x+1.2,y-4.6],[x+.6,y-1.4]],'#a5662a',.5);},
+  polse:(x,y)=>{ell(x,y-2.6,4.6,2,'#e0a458'); strek([[x-4,y-3.6],[x+4,y-3.6]],'#b23a1f',2.2); strek([[x-3,y-4],[x-1.5,y-3.2],[x,y-4],[x+1.5,y-3.2],[x+3,y-4]],'#ffd23f',.6);},
+  godteri:(x,y,c)=>{sirk(x,y-3,2.2,c); form([[x-2,y-3],[x-4.4,y-4.8],[x-4.4,y-1.2]],c); form([[x+2,y-3],[x+4.4,y-4.8],[x+4.4,y-1.2]],c); sirk(x-.7,y-3.7,.6,'#fff8');},
+  is:(x,y,c='#ff8fab')=>{form([[x-2.2,y-5.4],[x+2.2,y-5.4],[x,y]],'#d9933d'); sirk(x,y-7,2.6,c); sirk(x,y-9.8,2.1,'#fff1c1'); sirk(x,y-11.8,.8,'#d00000');},
+  avis:(x,y,c)=>{rekt(x-3,y-8,6,8,'#fdfdfd'); rekt(x-3,y-8,6,2.4,c); for(let k=0;k<3;k++) rekt(x-2.2,y-4.6+k*1.4,4.4,.6,'#777');},
+  dorull:(x,y)=>{rekt(x-2,y-5,4,5,'#ffffff'); ell(x,y-5,2,.8,'#e9ecef'); ell(x,y-5,.7,.3,'#999');}
+};
+const vare=(i,j,z,type,c)=>{const [x,y]=P(i,j,z); VARE[type](x,y,c);};
+// ---------- møbler ----------
+const KULORT=['#e63946','#f4a261','#2a9d8f','#457b9d','#ff4d8d','#8e6bbf','#ffd23f','#ffffff','#2b2d42','#59b32c'];
+const fargevalg=n=>KULORT[((n%KULORT.length)+KULORT.length)%KULORT.length];
+// reol langs bakveggen (langs='i') eller sideveggen (langs='j'), med varer på hver hylle
+function reol(i,j,len,langs,nivaer,varer,n,avst=.25){
+  const d=.17, w=langs==='i'?len:d, dp=langs==='i'?d:len, H=nivaer*12+2;
+  if(langs==='i') boks(i,j,0,len,.03,H,'#b9a189'); else boks(i,j,0,.03,len,H,'#b9a189');
+  for(let niv=0;niv<nivaer;niv++){
+    const z=2+niv*12;
+    boks(i,j,z-2,w,dp,1.6,'#e9dcc6');
+    for(let t=avst/2+.02,k=0;t<len-.06;t+=avst,k++){
+      const v=varer[(niv+Math.floor(k/2))%varer.length];
+      vare(langs==='i'?i+t:i+d*.7, langs==='i'?j+d*.7:j+t, z, v, fargevalg(n+niv*3+Math.floor(k/2)));
+    }
   }
-  for(let t=.05,k=0;t<len-.1;t+=.18,k++) boks(langs?i+t:i+w*.3,langs?j+d*.3:j+t,h,.1,.1,3,fg(k+n));
 }
-function stativ(i,j,len,n){
-  skygge(i+len/2,j+.05,len*24);
-  boks(i,j+.03,0,.03,.03,17,'#777777'); boks(i+len,j+.03,0,.03,.03,17,'#777777');
-  for(let t=.06,k=0;t<len-.04;t+=.09,k++) boks(i+t,j-.04,6,.06,.17,10,fg(k+n));
-  boks(i,j+.03,17,len+.03,.03,1,'#999999');
+// disk/bord med varer oppå
+function disk(i,j,w,d,h,c,varer,n,avst=.26){
+  skygge(i+w/2,j+d/2,(w+d)*14); boks(i,j,0,w,d,h,c); boks(i-.02,j-.02,h,w+.04,d+.04,1.5,'#fff7ea');
+  const rader=d>.34?2:1;
+  for(let r=0;r<rader;r++) for(let t=avst/2,k=0;t<w-.04;t+=avst,k++){
+    const v=varer[(k+r)%varer.length]; vare(i+t,j+d*(r+.65)/rader,h+1.5,v,fargevalg(n+k+r*4));
+  }
 }
-function kasse(i,j){boks(i,j,0,.6,.3,10,'#8d6e53'); boks(i+.1,j+.07,10,.18,.14,6,'#2b2d42'); person(...P(i+.45,j-.05,0),'#1d3557',0,1);}
-function bord(i,j,n){
-  for(const [a,b] of [[-.24,0],[0,-.24]]){boks(i+a-.06,j+b-.06,0,.12,.12,6,'#c0843f'); boks(i+a-.06,j+b-.06,6,a?.03:.12,a?.12:.03,7,'#a86f30');}
-  boks(i-.02,j-.02,0,.04,.04,9,'#555555'); boks(i-.13,j-.13,9,.26,.26,1.5,'#f5f0e6'); prikk(i,j,13,2,fg(n));
+// skråstilt kasse med frukt o.l.
+function kurv(i,j,type,c){
+  skygge(i+.2,j+.16,12); boks(i,j,0,.42,.32,7,'#a5713d'); boks(i+.02,j+.02,7,.38,.28,.6,'#6f4a22');
+  for(const [a,b] of [[.09,.08],[.21,.08],[.33,.08],[.15,.17],[.27,.17],[.09,.27],[.21,.27],[.33,.27]]) vare(i+a,j+b,6,type,c);
+}
+// blomsterbøtte med en bukett av én sort
+function botte(i,j,type,c){
+  const [x,y]=P(i,j); skygge(i,j,7);
+  for(const [dx,dy] of [[-3.5,-10],[3.5,-10],[-1.5,-13],[2,-13],[0,-9]]) VARE[type](x+dx,y+dy+4,c);
+  form([[x-5.5,y-8],[x+5.5,y-8],[x+4,y+1],[x-4,y+1]],'#8fb8c9'); ell(x,y-8,5.5,1.6,'#cfe6ee55');
+}
+// klesstativ med plagg på hengere
+function stativ(i,j,len,type,n,farger){
+  skygge(i+len/2,j,len*22);
+  boks(i,j,0,.03,.03,20,'#9aa0aa'); boks(i+len,j,0,.03,.03,20,'#9aa0aa'); boks(i,j,20,len+.03,.03,1,'#c3c8d0');
+  for(let t=.11,k=0;t<len-.04;t+=.17,k++){const [x,y]=P(i+t,j,20); strek([[x,y],[x,y+2]],'#777',.5); VARE[type](x,y+11,farger?farger[(k+n)%farger.length]:fargevalg(n+k*3));}
+}
+function utstillingsdukke(i,j,type,c,c2){
+  const [x,y]=P(i,j); skygge(i,j,7); strek([[x,y],[x,y-9]],'#8d8f99',1.4);
+  if(type==='kjole') VARE.kjole(x,y-7,c); else{VARE.bukse(x,y-4,c2||'#34568b'); VARE[type](x,y-11,c);}
+  sirk(x,y-21,3,'#e8ddd0');
+}
+function akvarium(i,j,w,n){
+  boks(i,j,0,w,.24,9,'#5b4636'); boks(i,j,9,w,.24,13,'#63c3ee'); boks(i,j,22,w,.24,2,'#2b2d42');
+  for(let t=.09,k=0;t<w-.05;t+=.17,k++){vare(i+t,j+.25,10+(k%3)*3.5,'fisk',['#ff7b00','#ffd60a','#ff4d6d','#ffffff'][(k+n)%4]);
+    const [x,y]=P(i+t+.07,j+.25,10); strek([[x,y],[x-1,y-4],[x+1,y-7]],'#2e9e55',.9);}
+  for(let t=.12;t<w;t+=.22) prikk(i+t,j+.25,18+(t*7%3),.8,'#ffffffaa');
+}
+function kasse(i,j){
+  person(...P(i+.4,j-.08,0),'#1d3557',0,1);
+  boks(i,j,0,.62,.28,11,'#8d6e53'); boks(i-.02,j-.02,11,.66,.32,1.5,'#f1e6d2'); boks(i+.12,j+.05,12.5,.14,.12,5,'#2b2d42');
+}
+function bord(i,j,mat,n){
+  for(const [a,b] of [[-.26,.02],[.02,-.26]]){boks(i+a-.07,j+b-.07,0,.13,.13,5,'#c0843f'); boks(i+a-(a<0?.07:.07),j+b-.07,5,a<0?.03:.13,a<0?.13:.03,8,'#a86f30');}
+  boks(i-.025,j-.025,0,.05,.05,9,'#555555'); const [x,y]=P(i,j,10); ell(x,y,11,5.6,'#f7f1e6'); ell(x,y+1,11,5,'#00000010');
+  VARE[mat](x-3.5,y+1,fargevalg(n)); VARE[mat==='kopp'?'kake':'brus'](x+4.5,y+2,mat==='kopp'?'#ff8fab':'#d62828');
+}
+function menytavle(i,j,len,varer){ // lysende meny høyt på bakveggen
+  poly([P(i,j,38),P(i+len,j,38),P(i+len,j,24),P(i,j,24)],'#1f2a37','#ffffff',.8);
+  for(let t=.16,k=0;t<len-.08;t+=.32,k++) vare(i+t,j,27,varer[k%varer.length],fargevalg(k));
 }
 const rad=(fra,til,steg)=>{const r=[]; for(let v=fra;v<=til+1e-6;v+=steg) r.push(v); return r;};
 function innredning(it,b,h){
-  const c=it.cat, n=it.id.length, ting=[]; const add=(i,j,f)=>ting.push({d:i+j,f});
+  const c=it.cat, id=it.id, n=id.length, ting=[]; const add=(i,j,f)=>ting.push({d:i+j,f});
+  const kass=()=>add(b-.5,h-.3,()=>kasse(b-.78,h-.36));
   if(c==='mat'){
-    add(.1,.1,()=>hylle(.14,.1,b-.28,.2,20,n));
-    add(.1,h/2,()=>hylle(.1,.45,.2,h-1,18,n+2));
-    for(const [k,j] of rad(.75,h-.85,.55).entries()) add(.6+b/4,j,()=>hylle(.6,j,b-1.4,.2,12,n+k*4));
-    for(let k=0;k<3;k++){const i=.2+k*.35; add(i,h-.3,()=>{boks(i,h-.4,0,.28,.24,6,'#a5713d'); for(let a=0;a<6;a++) prikk(i+.06+(a%3)*.08,h-.34+(a>2)*.1,8,2.4,['#e63946','#f77f00','#80b918'][k]);});}
-    add(b-.5,h-.4,()=>kasse(b-.75,h-.45));
+    add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,['melk','eske','flaske','hermetikk','brod'],n));
+    add(.1,.5,()=>reol(.08,.45,h-1.05,'j',2,['flaske','hermetikk','eske','ost'],n+2));
+    for(const [k,j] of rad(.95,h-.95,.62).entries()) add(.7+b/4,j,()=>reol(.62,j,b-1.3,'i',1,k%2?['eske','hermetikk','brod','ost']:['flaske','melk','eske'],n+k*4));
+    const frukt=[['eple','#e5322d'],['banan'],['gulrot'],['eple','#8ac926'],['ost']];
+    for(let k=0;k<Math.min(5,Math.floor((b-.95)/.46));k++){const i=.2+k*.46; add(i+.2,h-.3,()=>kurv(i,h-.46,...frukt[k]));}
+    kass();
   }else if(c==='klar'){
-    add(.1,.1,()=>hylle(.14,.1,b-.28,.16,19,n,[it.farge,'#ffffff','#a8c5da','#d8b4a0']));
-    for(const [k,j] of rad(.6,h-.7,.6).entries()) for(const [m,i] of rad(.3,b-1,.8).entries()) add(i+.3,j,()=>stativ(i,j,.55,n+k*3+m*5));
-    add(.3,h-.25,()=>dukke(.3,h-.28,'#e63946')); add(.65,h-.2,()=>dukke(.65,h-.22,'#457b9d'));
-    add(b-.5,h-.4,()=>kasse(b-.75,h-.45));
+    const stil={dressmann:['dress','bukse',['#14233c','#3a3a44','#6b5b4b']],zara:['kjole','dress',['#222222','#c9ada7','#f2e9e4','#9a031e']],hm:['kjole','tskjorte'],cubus:['tskjorte','bukse']}[id]||['tskjorte','kjole'];
+    add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,['brettet','brettet','sko','brettet'],n,.27));
+    for(const [k,j] of rad(.62,h-.85,.62).entries()) for(const [m,i] of rad(.22,b-.85,.82).entries()) add(i+.3,j,()=>stativ(i,j,.6,stil[(k+m)%2],n+k*2+m*5,stil[2]));
+    add(.3,h-.22,()=>utstillingsdukke(.3,h-.24,stil[0],stil[2]?stil[2][0]:'#e63946'));
+    add(.68,h-.18,()=>utstillingsdukke(.68,h-.2,stil[1]==='bukse'?'tskjorte':stil[1],stil[2]?stil[2][1]:'#457b9d','#2b2d42'));
+    if(h>2) add(.14,h*.55,()=>reol(.08,h*.4,h*.35,'j',2,['sko'],n+1,.24));
+    kass();
+  }else if(c==='blom'){
+    add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,['vase','tulipan','rose','prestekrage'],n,.27));
+    const sorter=[['tulipan','#ff4d6d'],['rose','#d00033'],['solsikke'],['prestekrage'],['tulipan','#ffd23f'],['rose','#ff8fab'],['tulipan','#9d4edd'],['rose','#ff7b00']];
+    let k=0; for(const j of rad(.62,h-.25,.45)) for(const i of rad(.26,b-.25,.42)){const s=sorter[(k++*3)%sorter.length]; if(i>b-1&&j>h-.6) continue; add(i,j,()=>botte(i,j,...s));}
+    kass();
   }else if(c==='kafe'){
-    add(.1,.1,()=>{boks(.14,.1,0,b-.28,.22,16,'#5c4033'); for(let k=0;k<(b-.5)/.3;k++) boks(.22+k*.3,.12,16,.14,.14,5,fg(k+n));});
-    add(b/2,.55,()=>{boks(.25,.6,0,b-.5,.22,11,'#8d6e53'); for(let k=0;k<4;k++) prikk(.45+k*(b-.9)/3,.7,13,2.5,'#e9c46a'); person(...P(b/2,.45),it.farge,0,1);});
-    for(const [k,j] of rad(1.25,h-.35,.65).entries()) for(const [m,i] of rad(.5,b-.35,.75).entries()) add(i,j,()=>bord(i,j,k+m));
-    add(b-.15,.9,()=>plante(b-.18,.9,0,.8));
+    const mat={espresso:['kopp','kake','croissant'],mcd:['burger','pommes','brus'],bk:['burger','pommes','brus'],peppes:['pizza','brus','pizza']}[id]||['kopp','kake'];
+    add(.1,.1,()=>menytavle(.2,.04,b-.4,mat));
+    add(b/2,.35,()=>{person(...P(b*.35,.26),it.farge,0,1); person(...P(b*.68,.26),it.farge,0,3);});
+    add(b/2,.62,()=>disk(.2,.45,b-.4,.3,11,'#8d5a3b',mat,n,.34));
+    for(const [k,j] of rad(1.25,h-.35,.68).entries()) for(const [m,i] of rad(.55,b-.35,.82).entries()) add(i,j,()=>bord(i,j,mat[id==='peppes'?0:(k+m)%2?0:mat.length>2?0:1],k+m));
+    add(b-.18,.95,()=>plante(b-.2,.95,0,.9));
   }else if(c==='kiosk'){
-    add(.1,.1,()=>hylle(.12,.08,b-.24,.14,19,n));
-    add(b/2,.5,()=>{person(...P(b*.55,.38),it.farge,0,2); boks(.25,.48,0,b-.7,.24,11,it.farge); boks(.35,.52,11,.3,.14,4,'#e8a33d'); for(let k=0;k<3;k++) boks(.4+k*.08,.55,15,.05,.05,3,'#b5121b');});
-    add(b-.25,h-.3,()=>{boks(b-.32,h-.42,0,.18,.26,16,'#4a4e69'); for(let k=0;k<3;k++) boks(b-.14,h-.4,3+k*5,.02,.22,4,fg(k*2));});
+    add(.1,.1,()=>reol(.1,.07,b-.2,'i',2,id==='deli'?['flaske','kake','brod']:['avis','flaske','godteri','eske'],n,.24));
+    add(b/2,.45,()=>person(...P(b*.4,.38),it.farge,0,2));
+    add(b/2,.66,()=>disk(.16,.5,b-.55,.28,11,it.farge,id==='deli'?['croissant','kopp','kake']:['polse','godteri','polse','brus'],n,.3));
+    add(b-.2,h-.2,()=>{const [x,y]=P(b-.2,h-.22); skygge(b-.2,h-.22,7); boks(b-.3,h-.32,0,.2,.2,8,'#457b9d'); VARE.is(x,y-7);});
   }else if(c==='sport'){
-    add(.1,.1,()=>{hylle(.14,.1,b-.28,.16,17,n); for(let k=0;k<6;k++) boks(.3+k*.12,.3,0,.04,.03,24,fg(k));});
-    for(const [m,i] of rad(.45,b-.6,.7).entries()) add(i,h*.45,()=>stativ(i,h*.45,.45,m*4+1));
-    add(.5,h-.4,()=>{boks(.2,h-.6,0,.45,.35,7,'#555555'); for(let a=0;a<7;a++) prikk(.3+(a%3)*.13,h-.5+(a>2)*.12,10+(a>5)*4,3.6,['#f77f00','#ffffff','#80b918'][a%3]);});
-    add(b*.6,h-.45,()=>{const [x,y]=P(b*.6,h-.45); G.strokeStyle='#222'; G.lineWidth=2; for(const dx of [-8,8]){G.beginPath(); G.arc(x+dx,y-6,6,0,7); G.stroke();} G.strokeStyle='#e63946'; G.beginPath(); G.moveTo(x-8,y-6); G.lineTo(x-1,y-13); G.lineTo(x+8,y-6); G.lineTo(x,y-6); G.lineTo(x-1,y-13); G.lineTo(x+6,y-15); G.stroke();});
+    add(.1,.1,()=>reol(.12,.08,b*.55,'i',2,['fotball','sko','basket','sko'],n,.27));
+    for(const [k,i] of rad(b*.55+.3,b-.2,.22).entries()) add(i,.2,()=>vare(i,.2,0,'ski',fargevalg(k*3)));
+    if(id==='gsport') add(.2,h*.45,()=>reol(.08,h*.32,h*.4,'j',2,['sko'],n,.24));
+    for(const [m,i] of rad(.4,b-.9,.85).entries()) add(i+.3,h*.45,()=>stativ(i,h*.45,.6,m%2?'bukse':'tskjorte',m*4+1,['#e63946','#0057b8','#111111','#59b32c']));
+    add(.4,h-.3,()=>kurv(.18,h-.5,'fotball'));
+    add(.95,h-.3,()=>kurv(.72,h-.5,'basket'));
+    add(b*.62,h-.3,()=>{skygge(b*.62,h-.3,12); vare(b*.62,h-.3,0,'sykkel');});
+    if(h>2) add(b*.6,h*.68,()=>disk(b*.45,h*.64,.7,.3,5,'#555555',['manual','sko','manual'],n));
+    kass();
   }else if(c==='dyr'){
-    add(.1,.1,()=>{for(const [k,i] of rad(.14,b-.55,.5).entries()){boks(i,.1,0,.42,.2,8,'#5b4636'); boks(i,.1,8,.42,.2,11,'#4fb8e0'); for(let a=0;a<4;a++) prikk(i+.08+a*.09,.31,11+(a+k)%3*2.5,1.7,['#ff7b00','#ffd60a','#ff4d6d'][a%3]);}});
-    add(.1,h/2,()=>hylle(.1,.45,.2,h-.9,16,n));
-    add(b*.55,h*.55,()=>{boks(b*.4,h*.45,0,.4,.3,3,'#d9a066'); boks(b*.47,h*.5,3,.22,.14,7,'#a0662f'); prikk(b*.47+.22,h*.57,13,4,'#a0662f'); prikk(b*.47+.2,h*.54,16,1.8,'#5b3a1a');});
-    add(b-.4,h-.3,()=>{for(let z=0;z<2;z++){boks(b-.55,h-.45,z*9,.36,.26,8,'#e9ecef'); prikk(b-.37,h-.18,z*9+4,2.6,z?'#f4a261':'#6c757d');}});
+    add(.1,.1,()=>{for(const [k,i] of rad(.12,b-.62,.58).entries()) akvarium(i,.08,.5,k);});
+    add(.1,h/2,()=>reol(.08,.45,h-.95,'j',2,['sekk','bein','sekk','hermetikk'],n));
+    const dyr=[['hund'],['katt'],['kanin'],['hund','#e9d8a6'],['katt','#f4a261']];
+    let k=0; for(const j of rad(.75,h-.35,.62)) for(const i of rad(.75,b-.45,.62)){const s=dyr[k++%5]; if(i>b-1&&j>h-.75) continue;
+      add(i,j,()=>{const [x,y]=P(i,j); ell(x,y,10,5,'#e9c99a'); VARE[s[0]](x,y+1,s[1]); strek([[x-10,y],[x-10,y-5],[x,y],[x,y+5],[x+10,y],[x+10,y-5]],'#c9a25f',.8); strek([[x-10,y-3],[x,y+2],[x+10,y-3]],'#c9a25f',.8);});}
+    kass();
   }else if(c==='hjem'){
-    add(.1,.1,()=>hylle(.14,.1,b-.28,.15,18,n,['#ffffff','#d8c3a5','#8d99ae']));
-    add(.6,.8,()=>{boks(.25,.55,0,.8,.55,5,'#8d6e53'); boks(.25,.55,5,.8,.55,4,'#f8f9fa'); boks(.55,.55,9,.5,.55,2,it.farge); boks(.29,.62,9,.18,.4,3,'#ffffff'); boks(.2,.55,0,.06,.55,16,'#6f4e37');});
-    add(b-.6,h*.5,()=>{const i=b-1,j=h*.45; boks(i,j,0,.75,.32,7,'#457b9d'); boks(i,j,7,.75,.09,9,'#38678a'); boks(i,j,7,.1,.32,5,'#38678a'); boks(i+.65,j,7,.1,.32,5,'#38678a');});
-    add(.6,h-.4,()=>bord(.6,h-.45,3)); add(b-.3,h-.25,()=>plante(b-.3,h-.28));
-    if(b>3&&h>2) add(b/2+.3,h/2+.2,()=>{boks(b/2,h/2,0,.6,.45,2,'#e9c46a'); boks(b/2+.15,h/2+.12,2,.3,.2,8,'#bc6c25');});
+    add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,['pute','vase','lampe','bamse','boker'],n,.28));
+    add(.6,.8,()=>{skygge(.65,.85,30); boks(.2,.52,0,.06,.62,17,'#6f4e37'); boks(.25,.55,0,.85,.56,5,'#8d6e53'); boks(.25,.55,5,.85,.56,4,'#f8f9fa'); boks(.58,.55,9,.52,.56,1.5,it.farge); vare(.4,.72,9,'pute','#ffffff'); vare(.4,1,9,'pute','#ffd166'); vare(.85,.85,10.5,'bamse');});
+    add(b-.55,h*.5,()=>{const i=b-1.05,j=h*.42; skygge(i+.4,j+.2,24); boks(i,j,0,.8,.34,6,'#457b9d'); boks(i,j,6,.8,.09,9,'#38678a'); boks(i,j,6,.1,.34,5,'#38678a'); boks(i+.7,j,6,.1,.34,5,'#38678a'); vare(i+.24,j+.2,6,'pute','#ffd23f'); vare(i+.55,j+.2,6,'pute','#e63946');});
+    add(.55,h-.35,()=>disk(.2,h-.55,.75,.36,7,'#bc6c25',['lampe','vase','boker'],n));
+    add(b-.3,h-.2,()=>vare(b-.3,h-.22,0,'lampe','#f4a261'));
+    if(b>3) add(b/2+.3,h/2+.3,()=>{disk(b/2-.1,h/2+.1,.7,.34,8,'#e9c46a',['vase','kopp','boker'],n+2);});
+    if(h>2) add(1.3,h-.3,()=>{const [x,y]=P(1.35,h-.35); skygge(1.35,h-.35,8); boks(1.25,h-.45,0,.22,.22,7,'#d9a066'); boks(1.25,h-.45,7,.22,.04,10,'#c0843f'); VARE.bamse(x,y-7);});
   }else{ // toalett
-    add(.1,.1,()=>{for(const i of rad(.1,b-.6,.62)){boks(i,.1,0,.04,.5,20,'#7d93a8'); boks(i+.2,.15,0,.2,.18,7,'#ffffff'); boks(i+.2,.1,7,.2,.07,8,'#ffffff'); boks(i+.04,.58,2,.45,.03,17,'#9db4c9');}});
-    add(b-.3,h-.3,()=>{boks(.2,h-.3,0,b-.5,.18,9,'#dee2e6'); for(const i of rad(.35,b-.6,.45)) prikk(i,h-.2,10,3,'#8ecae6');});
+    add(.1,.1,()=>{for(const i of rad(.1,b-.6,.62)){boks(i,.1,0,.04,.55,21,'#7d93a8'); boks(i+.2,.1,4,.2,.07,11,'#ffffff'); boks(i+.21,.17,0,.18,.18,6,'#ffffff'); const [x,y]=P(i+.3,.27,6.5); ell(x,y,4,2,'#cfe9f7'); vare(i+.5,.14,8,'dorull');}});
+    add(b-.3,h-.25,()=>{boks(.2,h-.3,0,b-.45,.2,10,'#dee2e6'); for(const i of rad(.36,b-.55,.45)){const [x,y]=P(i,h-.2,10.5); ell(x,y,4.5,2.2,'#8ecae6'); strek([[x,y-1],[x,y-5],[x+2,y-5]],'#8d8f99',1); vare(i+.18,h-.2,10,'flaske','#59b32c');}});
   }
-  // utstillinger og kunder/ansatte, så butikken lever
-  const pynt={klar:[[.5,.62]],kiosk:[],sport:[[.22,.78],[.82,.35]],dyr:[[.3,.8]],hjem:[[.55,.82]],kafe:[],mat:[],wc:[]}[c]||[];
-  for(const [k,[a,d]] of pynt.entries()) add(a*b,d*h,()=>podium(a*b,d*h,n+k));
-  if(c!=='wc'){const folk=Math.max(1,Math.round(b*h/3));
-    for(let k=0;k<folk;k++){const i=.35+((k*.618+n*.13)%1)*(b-.7), j=.6+((k*.382+n*.29)%1)*(h-.85); add(i,j,()=>person(...P(i,j),fg(n+k*2),0,n+k*5));}}
+  // kunder og ansatte, så butikken lever
+  if(c!=='wc'&&c!=='kiosk'){const folk=Math.max(1,Math.round(b*h/5));
+    for(let k=0;k<folk;k++){const i=.45+((k*.618+n*.13)%1)*(b-.9), j=.9+((k*.382+n*.29)%1)*(h-1.3); add(i,j,()=>person(...P(i,j),fargevalg(n+k*2),0,n+k*5));}}
   return ting.sort((p,q)=>p.d-q.d);
 }
 
@@ -170,7 +294,7 @@ function sprite(u,dorside,dorpos){
     if(u.id==='benk') benk(.5,.5); else if(u.id==='blomst') blomster(.5,.5); else if(u.id==='ballong') ballonger(.5,.5); else if(u.id==='tre'){boks(.22,.22,0,.56,.56,4,'#c9b79c'); tre(.5,.5);} else fontene(0,0);
   }else{
     // gulv med teppe i midten
-    const [g1,g2,t1]={mat:['#fdf1d6','#f8e6bd','#9fd39a'],klar:['#ffd9d6','#fbc9c8','#c96f73'],kafe:['#f7e0c3','#efd1ab','#d98e6a'],kiosk:['#fff0c9','#fbe3a8','#f4a261'],sport:['#cdeee2','#b7e3d4','#4f9fcf'],dyr:['#e5f4c9','#d6ecaf','#8cc0a0'],hjem:['#eadcf7','#ddcbf0','#a98bd0'],wc:['#e3f4fb','#cde9f6','#a9d6ea']}[it.cat];
+    const [g1,g2,t1]={mat:['#fdf1d6','#f8e6bd','#9fd39a'],klar:['#ffd9d6','#fbc9c8','#c96f73'],kafe:['#f7e0c3','#efd1ab','#d98e6a'],kiosk:['#fff0c9','#fbe3a8','#f4a261'],sport:['#cdeee2','#b7e3d4','#4f9fcf'],dyr:['#e5f4c9','#d6ecaf','#8cc0a0'],hjem:['#eadcf7','#ddcbf0','#a98bd0'],wc:['#e3f4fb','#cde9f6','#a9d6ea'],blom:['#eef8e4','#e0f0d0','#f4b6c8']}[it.cat];
     poly(flate(0,0,b,h),g1);
     for(let i=0;i<b*3;i++) for(let j=0;j<h*3;j++) if((i+j)%2) poly(flate(i/3,j/3,1/3,1/3),g2);
     poly(flate(.3,.45,b-.6,h-.65),t1,'#ffffffcc',2); poly(flate(.42,.57,b-.84,h-.89),null,'#ffffff80',1);
@@ -210,7 +334,8 @@ function bakken(S){
     }
   }
   // bakvegger med vinduer
-  vegg([0,0],[W,0],30,'#f6e3d0',true); vegg([0,0],[0,H],30,'#ead2c4',true);
+  side([0,0],[W,0],30,'#f6e3d0',S.side==='N'?S.pos:null,true); side([0,0],[0,H],30,'#ead2c4',S.side==='V'?S.pos:null,true);
+  if(S.side==='N'||S.side==='V') portal(S);
 }
 function omgivelser(S){
   const W=S.w,H=S.h;
@@ -220,14 +345,24 @@ function omgivelser(S){
   for(let x=.8;x<W;x+=2.2) tre(x,-1.3,1.1);
   for(let y=1;y<H;y+=2.5) tre(W+1.3,y,.9);
 }
-function front(S){ // lav glassvegg foran og inngangsportal
-  const [ix]=inngang(S), H=S.h, W=S.w;
-  vegg([0,H],[ix-.05,H],6,'#b8d8e8',false); vegg([ix+1.05,H],[W,H],6,'#b8d8e8',false); vegg([W,0],[W,H],6,'#a9cbdd',false);
-  for(const i of [ix-.12,ix+1.02]) boks(i,H-.05,0,.1,.1,38,'#1f2a37');
-  poly([P(ix-.12,H,38),P(ix+1.12,H,38),P(ix+1.12,H,28),P(ix-.12,H,28)],'#1f2a37');
-  const [x,y]=P(ix+.5,H,33); G.save(); G.translate(x,y); G.rotate(Math.atan2(TH,TW)); G.fillStyle='#ffd166'; G.font='bold 8px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillText('INNGANG',0,0); G.restore();
-  for(const i of [ix-.55,ix+1.55]) blomster(i,H+.55);
-  benk(ix-1.8,H+.6); tre(ix+3,H+.8,.8);
+// S er det snudde kartet: S.side sier hvilken kant inngangen er på, S.pos hvor langs kanten
+const kant=(S,side)=>({N:[[0,0],[S.w,0]],V:[[0,0],[0,S.h]],S:[[0,S.h],[S.w,S.h]],O:[[S.w,0],[S.w,S.h]]})[side];
+const langs=(a,b,t)=>{const l=Math.hypot(b[0]-a[0],b[1]-a[1]); return [a[0]+(b[0]-a[0])*t/l,a[1]+(b[1]-a[1])*t/l];};
+function portal(S){
+  const [a,b]=kant(S,S.side), p=langs(a,b,S.pos-.1), q=langs(a,b,S.pos+1.1);
+  for(const [i,j] of [p,q]) boks(i-.05,j-.05,0,.1,.1,38,'#1f2a37');
+  poly([P(...p,38),P(...q,38),P(...q,28),P(...p,28)],'#1f2a37');
+  const [x,y]=P((p[0]+q[0])/2,(p[1]+q[1])/2,33); G.save(); G.translate(x,y); G.rotate((p[1]===q[1]?1:-1)*Math.atan2(TH,TW)); G.fillStyle='#ffd166'; G.font='bold 8px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillText('INNGANG',0,0); G.restore();
+  const ut=S.side==='N'?[0,-.55]:S.side==='V'?[-.55,0]:S.side==='S'?[0,.55]:[.55,0];
+  for(const t of [-.55,1.55]){const [i,j]=langs(a,b,S.pos+t); blomster(i+ut[0],j+ut[1]);}
+  const [i,j]=langs(a,b,S.pos-1.8); benk(i+ut[0],j+ut[1]);
+}
+function front(S){ // lav glassvegg foran (og inngangsportal hvis den er på en forside)
+  for(const side of ['S','O']){
+    const [a,b]=kant(S,side), farge=side==='S'?'#b8d8e8':'#a9cbdd';
+    if(S.side===side){vegg(a,langs(a,b,S.pos-.05),6,farge,false); vegg(langs(a,b,S.pos+1.05),b,6,farge,false);} else vegg(a,b,6,farge,false);
+  }
+  if(S.side==='S'||S.side==='O') portal(S);
 }
 
 function soppel(x,y,type){
