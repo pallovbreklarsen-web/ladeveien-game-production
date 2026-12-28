@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const cv=$('c'), ctx=cv.getContext('2d');
 let S, mine, net=null, besoker=false, modus=null, spok=null, valgt=null;
+let VW=0, VH=0;
 let etasje=0;
 let kunder=[], cam={x:0,y:0,z:1}, dirty=false, nesteKunde=1, sisteKlage=0;
 
@@ -31,7 +32,7 @@ const nyMinKode=()=>(nyKode()+nyKode()).slice(0,10);
 const pen=k=>k.slice(0,5)+'-'+k.slice(5);
 function brukTilstand(t){
   mine=Object.assign(newState(),t); mine.gang=t.gang||{}; mine.sol=t.sol||{}; mine.hus=t.hus||[];
-  if(!besoker){S=mine; kunder=[]; vaskere=[]; fiksere=[]; vakter=[]; nisser=[]; stjerne=null; stjerneVent=0; visEtasje(0);} skrivLokalt();
+  if(!besoker){S=mine; kunder=[]; vaskere=[]; fiksere=[]; vakter=[]; nisser=[]; stjerne=null; savnet=null; stjerneVent=0; visEtasje(0);} skrivLokalt();
 }
 function kodePanel(){
   const p=el('div',undefined,'panel'), k=el('button','📋 Kopier koden','knapp');
@@ -108,12 +109,12 @@ function syn(){
   return {w,h,etasje,side:etasje?null:side,pos:side==='S'||side==='N'?ix:iy,gang:nokler(S.gang),sol:nokler(S.sol)};
 }
 function snuKart(){
-  const [a,b]=rutePunkt(innerWidth/2,innerHeight/2), verden=tilbakePunkt(a,b);
+  const [a,b]=rutePunkt(VW/2,VH/2), verden=tilbakePunkt(a,b);
   vinkel=(vinkel+1)%4; spriter.clear();
   [cam.x,cam.y]=iso(...snuPunkt(...verden));
 }
-const tilSkjerm=(px,py)=>[(px-cam.x)*cam.z+innerWidth/2,(py-cam.y)*cam.z+innerHeight/2];
-function rutePunkt(sx,sy){const px=(sx-innerWidth/2)/cam.z+cam.x, py=(sy-innerHeight/2)/cam.z+cam.y; return [px/TW+py/TH,py/TH-px/TW];}
+const tilSkjerm=(px,py)=>[(px-cam.x)*cam.z+VW/2,(py-cam.y)*cam.z+VH/2];
+function rutePunkt(sx,sy){const px=(sx-VW/2)/cam.z+cam.x, py=(sy-VH/2)/cam.z+cam.y; return [px/TW+py/TH,py/TH-px/TW];}
 function rute(sx,sy){const [a,b]=rutePunkt(sx,sy); return tilbakePunkt(Math.floor(a)+.5,Math.floor(b)+.5).map(Math.floor);}
 function dorInfo(v,n){ // hvilken side døren står på (mot gangen), sett fra skjermen
   const [b,h]=dims(ITEM[v.id],v.r), d=erVei(v.id)?null:dor(S,n,v.orig);
@@ -157,7 +158,7 @@ function paaTrapp(k){
 function tegn(){
   const d=devicePixelRatio||1; G=ctx;
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle=etasje?'#a9d3f2':'#74b85c'; ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.setTransform(d*cam.z,0,0,d*cam.z,d*(innerWidth/2-cam.x*cam.z),d*(innerHeight/2-cam.y*cam.z));
+  ctx.setTransform(d*cam.z,0,0,d*cam.z,d*(VW/2-cam.x*cam.z),d*(VH/2-cam.y*cam.z));
   const V=syn();
   if(etasje) underEtasjer(V);
   const [bak,fremme]=etasje?[[],[]]:uteListe(V);
@@ -179,12 +180,18 @@ function tegn(){
   for(const v of fiksere) if(!v.ri&&v.f===etasje) punkt(v.x+.5,v.y+.5,()=>vaktmester(...P(...snuPunkt(v.x+.5,v.y+.5)),v.sti.length?v.fase:0,v.mal&&!v.sti.length?v.vent:0));
   for(const v of vakter) if(!v.ri&&v.f===etasje) punkt(v.x+.5,v.y+.5,()=>vekter(...P(...snuPunkt(v.x+.5,v.y+.5)),v.sti.length?v.fase:0));
   for(const v of vaskere) if(!v.ri&&v.f===etasje) punkt(v.x+.5,v.y+.5,()=>(v.robot?robot:vasker)(...P(...snuPunkt(v.x+.5,v.y+.5)),v.sti.length?v.fase:0,v.vent));
+  if(savnet){
+    const b=savnet.barn, m=savnet.mamma;
+    if(b.f===etasje) punkt(b.x+.5,b.y+.5,()=>barnet(...P(...snuPunkt(b.x+.5,b.y+.5)),0,3,'#2f80ed'));
+    if(m&&!m.ri&&m.f===etasje) punkt(m.x+.5,m.y+.5,()=>person(...P(...snuPunkt(m.x+.5,m.y+.5)),'#e63946',m.sti.length?m.fase:0,7));
+  }
   sorter(ting).forEach(t=>t.f());
   front(V);
   for(const t of fremme) t.f();
   // varsler tegnes øverst, så de ikke skjules av bygg
   for(const u of her) if(u.feil){const v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r); merke(...P(v.x+b/2,v.y+h/2,52),'🔧');}
   for(const k of kunder) if(k.alarm&&!k.ri&&k.f===etasje) merke(...P(...snuPunkt(k.x+.5+k.dx,k.y+.5+k.dy),32),'🚨');
+  if(savnet&&savnet.barn.f===etasje) merke(...P(...snuPunkt(savnet.barn.x+.5,savnet.barn.y+.5),30+Math.abs(Math.sin(klokke*4))*5),'😢');
   if(valgt&&iEtg(valgt,etasje)){const v=snuHus(valgt), [b,h]=dims(ITEM[v.id],v.r); poly(flate(v.x,v.y,b,h),'#ffffff33','#ffffff',3);}
   if(spok&&iEtg(spok,etasje)){const v=snuHus(spok), [b,h]=dims(ITEM[v.id],v.r), ok=kanPlassere(S,spok.id,spok.x,spok.y,spok.r,spok.f);
     poly(flate(v.x,v.y,b,h),ok?'#16a34a99':'#dc262699','#ffffff',2); bygg({...v,niv:1},null,.75);}
@@ -342,6 +349,55 @@ function flyttNisser(dt){
     else{v.vent=1+Math.random()*3; ruslerundt(v,n,1);}
   }
 }
+// ---------- barn som kommer bort, og meldinger over høyttaleren ----------
+let savnet=null, savnetTid=90+Math.random()*60, hondaTid=45+Math.random()*30, hondaNr=Math.random()*3|0;
+function barnBorte(){
+  const n=nett(S), kan=kunder.filter(k=>!k.inne&&!k.ri&&!k.tyv&&n.dist[key(Math.round(k.x),Math.round(k.y),k.f)]!==undefined);
+  if(!kan.length) return false;
+  const k=kan[Math.random()*kan.length|0];
+  // har senteret infostand eller vekter, får forelderen beskjed raskt
+  const hjelp=mine.vekter>0||aapne(S,n).some(u=>u.id==='info');
+  savnet={barn:{x:Math.round(k.x),y:Math.round(k.y),f:k.f},mamma:null,vent:hjelp?15:30,tid:0};
+  LYD.rop('kare'); toast('📢 Kåre har kommet bort! Trykk på ham for å hjelpe'+(k.f===etasje?'':' ('+(k.f+1)+'. etasje)'));
+  return true;
+}
+function hentMamma(){
+  const s=savnet; if(!s||s.mamma) return;
+  const n=nett(S); let [x,y]=inngang(S), f=0;
+  // står barnet like ved inngangen, kommer mammaen fra den andre enden av senteret
+  const avst=(a,b,c)=>Math.abs(a-s.barn.x)+Math.abs(b-s.barn.y)+Math.abs(c-s.barn.f)*12;
+  if(avst(x,y,f)<5) [f,x,y]=Object.keys(n.dist).map(k=>k.split(',').map(Number)).sort((a,b)=>avst(b[1],b[2],b[0])-avst(a[1],a[2],a[0]))[0];
+  const m={x,y,f,sti:[],fase:0};
+  m.sti=ruteTil(m,n,key(s.barn.x,s.barn.y,s.barn.f))||[]; s.mamma=m;
+  toast('🏃‍♀️ Mammaen til Kåre kommer!');
+}
+function gjenforent(){
+  savnet=null; mine.penger+=500; mine.poeng+=3; mine.score=Math.min(100,mine.score+4);
+  LYD.spill('salg'); toast('❤️ Kåre fant mamma! +500 kr'); endret();
+}
+function flyttSavnet(dt){
+  if(besoker) return;
+  if(!savnet){
+    hondaTid-=dt;
+    if(hondaTid<=0&&kunder.length){hondaTid=120+Math.random()*120; LYD.rop('honda'+(hondaNr++%3+1));}
+    savnetTid-=dt;
+    if(savnetTid<=0) savnetTid=kunder.length>=3&&barnBorte()?240+Math.random()*180:15;
+    return;
+  }
+  const s=savnet, m=s.mamma; s.tid+=dt;
+  if(s.tid>90) return gjenforent();
+  if(!m){s.vent-=dt; if(s.vent<=0) hentMamma(); return;}
+  if(m.sti.length){m.fase+=dt*12; gaaSti(m,dt,2.2,nett(S));}
+  else gjenforent();
+}
+function barnet(x,y,fase,pose,farge){G.save(); G.translate(x,y); G.scale(.68,.68); person(0,0,farge,fase,pose); G.restore();}
+function trykketBarn(sx,sy){
+  const s=savnet; if(!s||s.barn.f!==etasje) return false;
+  const [x,y]=tilSkjerm(...P(...snuPunkt(s.barn.x+.5,s.barn.y+.5),14));
+  if(Math.hypot(sx-x,sy-y)>Math.max(30,26*cam.z)) return false;
+  hentMamma(); return true;
+}
+
 // ---------- superstjerner ----------
 function planleggStjerne(u){ // en ny, kul butikk lokker kjendiser
   const it=ITEM[u.id];
@@ -530,7 +586,7 @@ function butikkliste(){
 }
 function velgPlass(id){
   lukk(); modus='plass';
-  const [x,y]=rute(innerWidth/2,innerHeight/2), r=0;
+  const [x,y]=rute(VW/2,VH/2), r=0;
   spok={id,r,f:erVei(id)?Math.min(etasje,S.etg-2):etasje,x:Math.max(0,Math.min(S.w-ITEM[id].b,x)),y:Math.max(0,Math.min(S.h-ITEM[id].h,y))};
   toast('Trykk der den skal stå'); plassKnapper();
 }
@@ -542,6 +598,7 @@ function plassKnapper(){
       const u=mine.hus[mine.hus.length-1];
       if(it.cat==='vei'){toast(virker(S,nett(S),u)?it.navn+' er klar!':'⚠️ Trenger gang inntil seg i både '+(u.f+1)+'. og '+(u.f+2)+'. etasje');}
       else if(it.cat!=='pynt'&&dor(S,nett(S),u)===null) toast('⚠️ Butikken trenger en gang inntil seg'); else toast(it.navn+' har åpnet!');
+      if(erButikk(u)) LYD.rop('nybutikk');
       planleggStjerne(u); nullstill();
     },'ja',!kanPlassere(S,spok.id,spok.x,spok.y,spok.r,spok.f)]]);
 }
@@ -573,7 +630,7 @@ function utvid(){
     // Ny plass legges til høyre og bak; inngangen blir stående ved forkanten
     mine.penger-=p; mine.w+=2; mine.h+=2;
     const g={}; for(const k in mine.gang){const [f,x,y]=k.split(',').map(Number); g[key(x,y+2,f)]=1;}
-    mine.gang=g; const sol={}; for(const k in mine.sol){const [f,x,y]=k.split(',').map(Number); sol[key(x,y+2,f)]=mine.sol[k];} mine.sol=sol; vaskere=[]; fiksere=[]; vakter=[]; nisser=[]; stjerne=null; stjerneVent=0; mine.hus.forEach(u=>u.y+=2); kunder=[]; endret(); nullstill(); toast('Tomten er større!');
+    mine.gang=g; const sol={}; for(const k in mine.sol){const [f,x,y]=k.split(',').map(Number); sol[key(x,y+2,f)]=mine.sol[k];} mine.sol=sol; vaskere=[]; fiksere=[]; vakter=[]; nisser=[]; stjerne=null; savnet=null; stjerneVent=0; mine.hus.forEach(u=>u.y+=2); kunder=[]; endret(); nullstill(); toast('Tomten er større!');
   },'ja',mine.penger<p]]);
 }
 function venner(){
@@ -600,11 +657,11 @@ function venner(){
   ark('Venner',ut);
 }
 function besokStart(v){
-  lukk(); nullstill(); besoker=true; kunder=[]; vaskere=[]; fiksere=[]; vakter=[]; nisser=[]; stjerne=null; stjerneVent=0;
+  lukk(); nullstill(); besoker=true; kunder=[]; vaskere=[]; fiksere=[]; vakter=[]; nisser=[]; stjerne=null; savnet=null; stjerneVent=0;
   S=Object.assign(newState(),v,{w:Math.min(18,+v.w||START_W),h:Math.min(20,+v.h||START_H),score:+v.score||50,gang:v.gang||{},sol:v.sol||{},hus:(v.hus||[]).filter(u=>ITEM[u.id]),etg:Math.max(1,Math.min(MAKS_ETG,+v.etg||1))});
   visEtasje(0);
   $('meny').hidden=true; $('meny').style.display='none';
-  knapper([['🏠 Hjem til mitt senter',()=>{besoker=false; S=mine; kunder=[]; vaskere=[]; fiksere=[]; vakter=[]; nisser=[]; stjerne=null; stjerneVent=0; visEtasje(0); $('meny').style.display=''; knapper([]); sentrer(); hud();},'ja']]);
+  knapper([['🏠 Hjem til mitt senter',()=>{besoker=false; S=mine; kunder=[]; vaskere=[]; fiksere=[]; vakter=[]; nisser=[]; stjerne=null; savnet=null; stjerneVent=0; visEtasje(0); $('meny').style.display=''; knapper([]); sentrer(); hud();},'ja']]);
   sentrer(); hud();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
@@ -643,6 +700,7 @@ function slipp(e){
   klyp=0;
   if(e.type!=='pointerup'||flyttet||fingre.size) return;
   lukk(); if(besoker) return;
+  if(trykketBarn(e.clientX,e.clientY)) return;
   const [x,y]=rute(e.clientX,e.clientY);
   if(spok){const [b,h]=dims(ITEM[spok.id],spok.r); if(inne(S,x,y)){spok.x=Math.min(x,S.w-b); spok.y=Math.min(y,S.h-h); plassKnapper();}}
   else if(modus==='gang') gangTrykk(x,y);
@@ -651,13 +709,16 @@ function slipp(e){
 cv.addEventListener('pointerup',slipp); cv.addEventListener('pointercancel',slipp);
 
 // ---------- oppstart ----------
-function storrelse(){const d=devicePixelRatio||1; cv.width=innerWidth*d; cv.height=innerHeight*d;}
-function sentrer(){const [x,y]=iso(...snuPunkt(inngang(S)[0]+.5,S.h-4)); cam={x,y,z:Math.max(.8,Math.min(1.5,innerWidth/300))};}
+// Lerretet måles slik det faktisk vises. iPhone kan endre høyden uten å si fra (f.eks. etter tastaturet),
+// og da ville bildet blitt strukket og sett ut som om man ser mer ovenfra.
+function storrelse(){const d=devicePixelRatio||1; VW=cv.clientWidth||innerWidth; VH=cv.clientHeight||innerHeight; cv.width=Math.round(VW*d); cv.height=Math.round(VH*d);}
+function sentrer(){const [x,y]=iso(...snuPunkt(inngang(S)[0]+.5,S.h-4)); cam={x,y,z:Math.max(.8,Math.min(1.5,VW/300))};}
 mine=Object.assign(newState(),les()||{}); S=mine; visEtasje(0);
 addEventListener('resize',storrelse); storrelse(); sentrer(); hud();
 let sist=performance.now();
 function løkke(nå){
   const dt=Math.min(.1,(nå-sist)/1000); sist=nå;
+  if(cv.clientWidth!==VW||cv.clientHeight!==VH) storrelse();
   if(!document.hidden&&godkjent&&$('bruker').hidden){
     nesteKunde-=dt;
     if(nesteKunde<=0){
@@ -667,7 +728,7 @@ function løkke(nå){
       // fornøyde kunder tiltrekker flere
       nesteKunde=Math.max(.5,4/Math.max(1,n))*(1.6-S.score/100)/flere;
     }
-    flyttKunder(dt); flyttVaskere(dt); flyttFiksere(dt); flyttVakter(dt); flyttNisser(dt); flyttStjerne(dt); klokke+=dt; uhell(dt); lonn(dt); LYD.folk(kunder.length); tegn();
+    flyttKunder(dt); flyttVaskere(dt); flyttFiksere(dt); flyttVakter(dt); flyttNisser(dt); flyttStjerne(dt); flyttSavnet(dt); klokke+=dt; uhell(dt); lonn(dt); LYD.folk(kunder.length); tegn();
   }
   requestAnimationFrame(løkke);
 }
