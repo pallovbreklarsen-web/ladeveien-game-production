@@ -101,3 +101,8 @@ nav{gap:2px;padding-left:3px;padding-right:3px}nav svg{width:30px;height:30px}na
 
 #ur{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 74px);padding:4px 11px;border-radius:999px;background:#1f2a44e6;color:#fff;font-size:12px;font-weight:700;border:2px solid #fff;pointer-events:none;max-width:calc(100% - 90px)}
 #melding{top:calc(env(safe-area-inset-top) + 108px)!important}
+
+.tall{position:relative}
+#stjerner{position:absolute;right:8px;top:4px;background:none;border:0;padding:2px 2px;display:flex;gap:1px;pointer-events:auto}
+#stjerner i{font-style:normal;font-size:19px;line-height:1;color:#d3d8e2;text-shadow:0 1px 0 #0002}
+#stjerner i.paa{color:#ffb703;-webkit-text-stroke:.6px #d98e00}

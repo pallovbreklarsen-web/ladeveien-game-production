@@ -117,7 +117,7 @@ function vurder(s,list,besokt,avstand,folk){
   if(butikker.length>2&&!benker){p-=5; klager.push('Jeg savner en benk å sitte på');}
   const sol=Object.keys(s.sol||{}).length;
   if(sol){p-=Math.min(30,sol*3); if(sol>2) klager.unshift('Det er skittent her! Ansett renhold');}
-  if((s.ute||{}).lek) p+=4;
+  p+=4*((s.ute||{}).lek||0);
   if(s.nisse) p+=6;
   if(list.some(u=>u.id==='info')){p+=5; avstand*=.7;}   // folk finner fram
   if(avstand>14){p-=Math.min(20,(avstand-14)*2); klager.push('Det var langt å gå');}

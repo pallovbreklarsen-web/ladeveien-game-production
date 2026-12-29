@@ -710,7 +710,7 @@ function paparazzo(x,y,fase,blits){
 }
 // ---------- utenfor senteret ----------
 // hvor uteanleggene ligger, i verdenskoordinater [x,y,bredde,dybde]
-const uteRute=(S,id)=>id==='buss'?[.3,S.h+.9,3,.9]:id==='tog'?[-1.5,S.h+3.6,S.w+3,2.6]:[S.w+2.2,Math.max(0,S.h-6),3.4,4];
+const uteRute=(S,id)=>id==='buss'?[.5,S.h+.42,2.7,.52]:id==='tog'?[-1.5,S.h+3.6,S.w+3,2.6]:[S.w+2.2,Math.max(0,S.h-6),3.4,4];
 function tegnUte(t,klokke){
   const {x,y,b,h}=t, langsI=b>=h;
   const snu=(c,dc=0)=>t.inv?D-c-dc:c;
@@ -719,35 +719,134 @@ function tegnUte(t,klokke){
   const plate=(a,c,la,dc,farge,z=0)=>poly([pt(a,c,z),pt(a+la,c,z),pt(a+la,c+dc,z),pt(a,c+dc,z)],farge);
   const skiltet=(tekst,a,c,z,farge)=>{const [px,py]=pt(a,c,z); G.font='800 10px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; const w=G.measureText(tekst).width+12; rekt(px-w/2,py-8,w,16,farge); G.fillStyle='#fff'; G.fillText(tekst,px,py+.5);};
   if(t.id==='buss'){
-    plate(0,0,L,D,'#cbd0da');
-    for(const a of [.3,1.5]) kloss(a,.1,0,.06,.06,30,'#4b5563');
-    kloss(.3,.08,6,1.26,.04,20,'#bfe6ff'); kloss(.5,.2,0,.8,.22,7,'#a7682f'); kloss(.2,.05,30,1.5,.6,4,'#2f6fd0');
-    kloss(L-.3,D-.3,0,.07,.07,34,'#4b5563'); skiltet('BUSS',L-.3,D-.3,40,'#2f6fd0');
-    const p=(klokke%14)/14, a=p<.3?-6+p/.3*6.4:p<.7?.4:.4+(p-.7)/.3*9;   // bussen kommer, venter, kjører
-    kloss(a,D+.15,3,2.1,.6,22,'#e63946'); for(let k=.15;k<1.9;k+=.42) kloss(a+k,D+.74,12,.3,.02,9,'#d7f0ff');
-    for(const k of [.3,1.6]){const [px,py]=pt(a+k,D+.75,3); sirk(px,py,5,'#1f2937'); sirk(px,py,2,'#9ca3af');}
-    for(const [a2,f] of [[.7,'#2a9d8f'],[1.15,'#e9c46a']]) person(...pt(a2,.55,0),f,0,a2>1?2:5);
+    // leskur med glassvegger, buet tak, benk, rutetabell og holdeplasskilt
+    for(const a of [.12,1.95]) kloss(a,.06,0,.06,.06,32,'#495057');
+    kloss(.15,.04,5,1.82,.03,24,'#bfe6ff'); kloss(.15,.06,5,.03,.3,24,'#bfe6ff');
+    kloss(.45,.12,7,1.2,.14,3,'#a7682f'); for(const a of [.5,1.55]) kloss(a,.14,0,.05,.08,7,'#343a40');
+    kloss(.05,0,32,2.05,.46,3,'#1c7ed6'); kloss(.12,.03,35,1.9,.38,2,'#74c0fc');
+    for(const a of [.12,1.95]) kloss(a,D-.14,0,.05,.05,32,'#495057');
+    kloss(1.62,.08,13,.24,.03,13,'#fff');
+    kloss(L-.3,D-.2,0,.06,.06,36,'#495057'); skiltet('🚌 BUSS',L-.27,D-.17,44,'#1c7ed6');
+    if(!(bussVed>1.5)) for(const [a2,f] of [[.65,'#2a9d8f'],[1.05,'#e9c46a'],[1.5,'#8e6bbf']]) person(...pt(a2,D-.18,0),f,0,a2>1?2:5);
   }else if(t.id==='tog'){
     plate(0,0,L,D,'#b9a58c');
     plate(0,.1,L,.85,'#d9dde6'); plate(0,.9,L,.08,'#ffd23f');
     for(let a=.15;a<L;a+=.45) plate(a,1.35,.14,.85,'#6b4f3a');
     for(const c of [1.5,2.05]) strek([pt(0,c,2),pt(L,c,2)],'#6b7280',2.5);
-    const m=L/2-2.5; kloss(m,.05,0,.08,.08,32,'#4b5563'); kloss(m+4,.05,0,.08,.08,32,'#4b5563'); kloss(m-.2,0,32,4.5,.75,4,'#b23a48');
-    skiltet('TOGSTASJON',L/2,.4,46,'#1f2a37');
-    const p=(klokke%22)/22, a=p<.3?-14+p/.3*(14+L/2-4.2):p<.65?L/2-4.2:L/2-4.2+(p-.65)/.35*(L+10);
-    for(let v=0;v<3;v++){const s=a+v*2.9; kloss(s,1.45,4,2.7,.65,24,v===2?'#c1121f':'#e5e7eb'); kloss(s,1.45,28,2.7,.65,3,'#c1121f'); for(let k=.2;k<2.4;k+=.5) kloss(s+k,2.09,14,.34,.02,10,'#9fd8fb');}
-    for(const [a2,f] of [[L/2-1,'#457b9d'],[L/2,'#f4a261'],[L/2+1.3,'#8e6bbf']]) person(...pt(a2,.62,0),f,0,a2|0);
-  }else{
-    plate(0,0,L,D,'#f2d492'); poly([pt(0,0,0),pt(L,0,0),pt(L,D,0),pt(0,D,0)],null,'#a7682f',3);
-    // sklie
-    for(const c of [.4,.8]) kloss(.4,c,0,.07,.07,26,'#2563eb'); kloss(.35,.4,22,.5,.5,3,'#f97316');
-    poly([pt(.85,.45,24),pt(.85,.85,24),pt(2.1,.85,2),pt(2.1,.45,2)],'#ef4444','#b91c1c',1);
-    // huske
-    for(const a of [.4,1.9]) kloss(a,D-1,0,.07,.07,34,'#16a34a'); strek([pt(.4,D-.97,34),pt(1.97,D-.97,34)],'#16a34a',3);
-    for(const [a,fase,f] of [[.85,0,'#ec4899'],[1.45,2,'#3b82f6']]){const s=Math.sin(klokke*2.4+fase)*.35; strek([pt(a,D-.97,34),pt(a,D-.97+s,9)],'#555',1); person(...pt(a,D-.97+s,7),f,0,fase+1);}
-    // barn som løper rundt
-    for(const [k,f] of [[0,'#facc15'],[3,'#8b5cf6']]){const v=klokke*1.6+k; person(...pt(L-1+Math.cos(v)*.6,D/2+Math.sin(v)*.6,0),f,klokke*14,k+2);}
+    const tog=togStilling(), m=L/2-2.5;
+    // står toget bak plattformtaket sett fra kameraet, tegnes det først
+    const bak=(()=>{const [a0,b0]=snuPunkt(0,0), [a1,b1]=snuPunkt(0,1); return a1+b1<a0+b0;})();
+    if(bak) tegnTog(tog);
+    for(const a of [m,m+4]) kloss(a,.05,0,.08,.08,32,'#4b5563'); // glasstak, så man ser bilene gjennom det
+    poly([pt(m-.2,0,33),pt(m+4.3,0,33),pt(m+4.3,.75,33),pt(m-.2,.75,33)],'#bfe6ff55','#b23a48',2.5); for(let k=.7;k<4.4;k+=.9) strek([pt(m-.2+k,0,33),pt(m-.2+k,.75,33)],'#b23a4899',1);
+    kloss(m+.5,.2,0,1,.22,7,'#a7682f'); kloss(m+2.8,.2,0,1,.22,7,'#a7682f');
+    skiltet('🚆 TOGSTASJON',L/2,.4,50,'#1f2a37');
+    if(!(tog.staar>2)) for(const [a2,f] of [[L/2-1,'#457b9d'],[L/2,'#f4a261'],[L/2+1.3,'#8e6bbf'],[L/2+2.1,'#2a9d8f']]) person(...pt(a2,.62,0),f,0,a2|0);
+    if(!bak) tegnTog(tog);
+  }else lekepark(t,klokke);
+}
+// toget kommer inn, bremser, står og kjører videre
+function togStilling(){
+  const t=timen(), p=(klokke%30)/30, midt=S.w/2, fra=-VEI_UT-6, til=S.w+VEI_UT+6;
+  if(t<6) return {x:null,staar:0};
+  if(p<.32){const k=1-p/.32; return {x:midt+(fra-midt)*k*k,staar:0};}
+  if(p<.58) return {x:midt,staar:(p-.32)*30};
+  if(p<.9){const k=(p-.58)/.32; return {x:midt+(til-midt)*k*k,staar:0};}
+  return {x:null,staar:0};
+}
+function tegnTog(tog){
+  if(tog.x===null) return;
+  const y=S.h+5.375, dorer=tog.staar>1&&tog.staar<6.5;
+  [0,1,2].map(i=>({i,x:tog.x+(1-i)*2.95})).filter(v=>Math.abs(v.x-S.w/2)<S.w/2+VEI_UT-.5)
+    .sort((a,b)=>{const p=snuPunkt(a.x,y), q=snuPunkt(b.x,y); return p[0]+p[1]-q[0]-q[1];})
+    .forEach(v=>togvogn(v.x,y,v.i,dorer));
+}
+function togvogn(x,y,nr,dorer){
+  const [ax,ay]=snuPunkt(x,y), [bx,by]=snuPunkt(x+1,y), ux=bx-ax, uy=by-ay, vx=-uy, vy=ux;
+  const Q=(l,w,h)=>P(ax+ux*l+vx*w,ay+uy*l+vy*w,h);
+  const W=.32, naer=vx+vy>0?1:-1, sw=naer*(W+.004);
+  const synlig=(a,b)=>(b[1]-a[1])*(ux+uy)-(b[0]-a[0])*32>0;
+  // lokomotivet foran og bakerste vogn har strømlinjet nese
+  const prof=nr===0?[[-1.42,6],[1.25,6],[1.62,11],[1.45,19],[.9,32],[-1.42,32]]
+    :nr===2?[[-1.25,6],[1.42,6],[1.42,32],[-.9,32],[-1.45,19],[-1.62,11]]:[[-1.42,6],[1.42,6],[1.42,32],[-1.42,32]];
+  const rute=(l0,l1,h0,h1,f,k='#ffffffcc')=>poly([Q(l0,sw,h0),Q(l1,sw,h0),Q(l1,sw,h1),Q(l0,sw,h1)],f,k,.8);
+  const hjul=(l,side)=>{poly([Q(l-.3,side*W,6),Q(l+.3,side*W,6),Q(l+.26,side*W,2),Q(l-.26,side*W,2)],'#343a40');
+    for(const d of [-.17,.17]){const ring=(r,f)=>poly([...Array(12).keys()].map(i=>{const v=i*Math.PI/6; return Q(l+d+Math.cos(v)*r/44,side*(W+.01),4+Math.sin(v)*r);}),f); ring(3.8,'#111316'); ring(1.6,'#adb5bd');}};
+  for(const l of [-.95,.95]) hjul(l,-naer);
+  for(let i=0;i<prof.length;i++){const a=prof[i], b=prof[(i+1)%prof.length];
+    if(synlig(a,b)){const glass=(a[1]===19&&b[1]===32)||(a[1]===32&&b[1]===19);
+      poly([Q(a[0],W,a[1]),Q(b[0],W,b[1]),Q(b[0],-W,b[1]),Q(a[0],-W,a[1])],a[1]===32&&b[1]===32?'#ced4da':glass?'#74c0fc':Math.abs(a[0]-b[0])<.1?'#c92a2a':'#f1f3f5','#00000040',.6);}}
+  poly(prof.map(([l,h])=>Q(l,naer*W,h)),'#f1f3f5','#00000066',.8);
+  rute(-1.42,nr===0?1.3:1.42,7,13,'#c92a2a','#00000000'); rute(-1.42,1.42,27.5,29,'#c92a2a','#00000000');
+  rute(nr===2?-.95:-1.25,nr===0?.85:1.25,17,26,'#22304a','#00000000');
+  for(let l=nr===2?-.9:-1.2;l<(nr===0?.6:1.05);l+=.34){rute(l,l+.27,18,25,'#8fd3ff'); strek([Q(l+.04,sw,19),Q(l+.14,sw,24)],'#ffffffaa',1);}
+  for(const l of [-.62,.5]){rute(l,l+.36,8,26,dorer?'#111827':'#e03131','#ffffff'); strek([Q(l+.18,sw,8),Q(l+.18,sw,26)],'#ffffffaa',1);}
+  if(nr!==1){const f=nr===0?1:-1; for(const s of [-1,1]){const [px,py]=Q(f*1.6,s*.17,11.5); if(synlig([1.62,11],[1.45,19])===(f>0)) sirk(px,py,2.2,f>0?'#fff3bf':'#ff2d2d');}
+    const [tx,ty]=Q(f*-.1,sw,30.5); G.font='800 5px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillStyle='#c92a2a'; G.fillText('VY',tx,ty);}
+  poly([Q(-.7,-.2,33.5),Q(.6,-.2,33.5),Q(.6,.2,33.5),Q(-.7,.2,33.5)],'#adb5bd','#00000040',.6);
+  if(nr===1) strek([Q(-.3,0,33.5),Q(0,0,41),Q(.3,0,33.5)],'#495057',1.5);
+  for(const l of [-.95,.95]) hjul(l,naer);
+}
+// lekeparken: nivå 1 sklie og huske, nivå 2 klatretårn og sandkasse, nivå 3 karusell og trampoline
+function lekepark(t,klokke){
+  const niv=(S.ute||{}).lek||1, B=t.b, H=t.h, X=f=>t.x+f*B, Y=f=>t.y+f*H, ting=[];
+  const pkt=(fx,fy,z=0)=>P(X(fx),Y(fy),z), kl=(fx,fy,z,b,h,hz,farge)=>boks(X(fx),Y(fy),z,b,h,hz,farge);
+  const leggTil=(fx,fy,f)=>ting.push({k:X(fx)+Y(fy),f});
+  const liten=(x,y,farge,fase,pose,s=.7)=>{G.save(); G.translate(x,y); G.scale(s,s); person(0,0,farge,fase,pose); G.restore();};
+  const barn=(fx,fy,z,farge,fase,pose)=>liten(...pkt(fx,fy,z),farge,fase,pose);
+  const ring=(fx,fy,r,z,farge,strekF,br)=>poly([...Array(16).keys()].map(i=>{const v=i*Math.PI/8; return P(X(fx)+Math.cos(v)*r,Y(fy)+Math.sin(v)*r,z);}),farge,strekF,br);
+  // underlag
+  poly(flate(t.x,t.y,B,H),niv===1?'#f2d492':niv===2?'#8fce6a':'#7cc66a','#a7682f',3);
+  if(niv>1){poly(flate(X(.05),Y(.05),B*.55,H*.45),'#f29e7d','#ffffffaa',1.5); poly(flate(X(.05),Y(.55),B*.55,H*.4),'#7fb8f0','#ffffffaa',1.5); ring(.77,.3,.62,0,'#ffd86b','#ffffffaa',1.5);}
+  if(niv>2){ring(.77,.77,.66,0,'#c9a7f0','#ffffff',2); for(let i=0;i<9;i++) ring(.64+(i%3)*.04-i*.004,.04+i*.105,.09,0,'#e9ecef','#adb5bd',1);}
+  // gjerde
+  const stolpe=(fx,fy,i)=>leggTil(fx,fy,()=>{kl(fx-.008,fy-.008,0,.06,.06,13,niv>2?['#e03131','#f59f00','#2f9e44','#1c7ed6'][i%4]:niv>1?'#f8f9fa':'#a7682f');});
+  for(let i=0;i<=8;i++){stolpe(i/8,0,i); stolpe(0,i/8,i+1); stolpe(1,i/8,i+2); if(i<3||i>5) stolpe(i/8,1,i+3);}
+  for(const [a,b] of [[[0,0],[1,0]],[[0,0],[0,1]],[[1,0],[1,1]],[[0,1],[.3,1]],[[.7,1],[1,1]]]) strek([pkt(...a,10),pkt(...b,10)],niv>1?'#f8f9fa':'#a7682f',2);
+  // sklie
+  leggTil(.2,.2,()=>{for(const fx of [.1,.2]) kl(fx,.14,0,.07,.07,28,'#2563eb'); kl(.09,.11,24,.5,.5,3,'#f97316');
+    for(let z=5;z<24;z+=6) strek([pkt(.1,.15,z),pkt(.2,.15,z)],'#2563eb',2);
+    poly([pkt(.14,.23,26),pkt(.24,.23,26),pkt(.24,.45,2),pkt(.14,.45,2)],'#ef4444','#b91c1c',1.5);
+    barn(.19,.33,13,'#22c55e',0,1);});
+  // huske
+  leggTil(.3,.75,()=>{const yy=.76; for(const fx of [.1,.48]) kl(fx,yy,0,.07,.07,36,'#16a34a'); strek([pkt(.11,yy+.01,36),pkt(.49,yy+.01,36)],'#16a34a',3.5);
+    for(const [fx,fase,f] of [[.21,0,'#ec4899'],[.37,2,'#3b82f6']]){const s=Math.sin(klokke*2.4+fase)*.09; strek([pkt(fx,yy,36),pkt(fx,yy+s,10)],'#555',1); barn(fx,yy+s,7,f,0,fase+1);}});
+  if(niv>1){
+    // klatretårn med tak
+    leggTil(.78,.3,()=>{for(const [dx,dy] of [[0,0],[.16,0],[0,.14],[.16,.14]]) kl(.68+dx,.2+dy,0,.07,.07,44,'#8b5a2b');
+      kl(.68,.2,22,B*.18,H*.16,3,'#c8813a'); kl(.68,.2,30,B*.18,.05,6,'#e9c46a');
+      poly([pkt(.66,.18,44),pkt(.88,.18,44),pkt(.775,.28,62)],'#c92a2a','#00000040',.8); poly([pkt(.88,.18,44),pkt(.88,.38,44),pkt(.775,.28,62)],'#e03131','#00000040',.8); poly([pkt(.66,.38,44),pkt(.88,.38,44),pkt(.775,.28,62)],'#fa5252','#00000040',.8); poly([pkt(.66,.18,44),pkt(.66,.38,44),pkt(.775,.28,62)],'#e03131','#00000040',.8);
+      poly([pkt(.73,.36,24),pkt(.82,.36,24),pkt(.82,.54,2),pkt(.73,.54,2)],'#ffd43b','#e8a200',1.5);
+      barn(.775,.3,25,'#f97316',0,2);});
+    // sandkasse
+    leggTil(.45,.35,()=>{const s=[X(.36),Y(.28),B*.2,H*.18]; boks(s[0],s[1],0,s[2],s[3],4,'#c8813a'); poly(flate(s[0]+.08,s[1]+.08,s[2]-.16,s[3]-.16,4.5),'#f7e0a3');
+      barn(.43,.36,3,'#06b6d4',0,3); const [x,y]=pkt(.51,.4,6); rekt(x-3,y-5,6,6,'#e03131'); sirk(x+9,y+1,2.5,'#1c7ed6');});
+    // benk med voksne og et tre
+    leggTil(.93,.55,()=>{kl(.9,.46,0,.22,H*.14,8,'#a7682f'); barn(.93,.5,7,'#495057',0,4); barn(.93,.57,7,'#be4bdb',0,5);});
+    leggTil(.5,.08,()=>{const [a,b]=[X(.52),Y(.06)]; tre(a,b,.8);});
   }
+  if(niv>2){
+    // karusell
+    leggTil(.77,.77,()=>{const v0=klokke*1.4; ring(.77,.77,.52,5,'#e03131','#7f1d1d',1.5); ring(.77,.77,.36,8,'#ffd43b');
+      const [mx,my]=pkt(.77,.77,8); strek([[mx,my],pkt(.77,.77,34)],'#495057',3); sirk(...pkt(.77,.77,36),4,'#ffd43b');
+      [0,1,2,3].map(i=>v0+i*Math.PI/2).map(v=>({v,x:X(.77)+Math.cos(v)*.4,y:Y(.77)+Math.sin(v)*.4})).sort((a,b)=>a.x+a.y-b.x-b.y)
+        .forEach((s,i)=>{strek([pkt(.77,.77,30),P(s.x,s.y,18)],'#868e96',1.2); liten(...P(s.x,s.y,8),['#22c55e','#ec4899','#3b82f6','#f97316'][i],0,i,.62);});});
+    // trampoline med nett
+    leggTil(.22,.52,()=>{const r=.42; ring(.22,.52,r,8,'#212529','#1c7ed6',4); const hopp=Math.abs(Math.sin(klokke*3.3))*22;
+      for(let i=0;i<6;i++){const v=i*Math.PI/3, x=X(.22)+Math.cos(v)*r, y=Y(.52)+Math.sin(v)*r; strek([P(x,y,0),P(x,y,28)],'#495057',1.5);}
+      barn(.22,.52,8+hopp,'#a855f7',0,2); ring(.22,.52,r,28,null,'#1c7ed6aa',1.5);});
+    // vippehuske
+    leggTil(.52,.62,()=>{const s=Math.sin(klokke*2.1)*8; kl(.5,.6,0,.14,.14,9,'#495057'); strek([pkt(.4,.62,10+s),pkt(.66,.62,10-s)],'#f59f00',4); barn(.41,.62,9+s,'#14b8a6',0,1); barn(.65,.62,9-s,'#ef4444',0,2);});
+  }
+  // barn som løper rundt
+  for(const [k,f] of niv>2?[[0,'#facc15'],[2,'#8b5cf6'],[4,'#10b981']]:[[0,'#facc15'],[3,'#8b5cf6']]){const v=klokke*1.6+k, fx=.52+Math.cos(v)*.09, fy=.86+Math.sin(v)*.06; leggTil(fx,fy,()=>barn(fx,fy,0,f,klokke*14,k+2));}
+  ting.sort((a,b)=>a.k-b.k).forEach(o=>o.f());
+  // inngangsportal og skilt
+  const [ax,ay]=pkt(.3,1,0), [bx,by]=pkt(.7,1,0);
+  if(niv>2){for(const [x,y] of [[ax,ay],[bx,by]]) rekt(x-2,y-38,4,38,'#495057');
+    G.lineWidth=6; ['#e03131','#f59f00','#2f9e44'].forEach((f,i)=>{G.strokeStyle=f; G.beginPath(); G.moveTo(ax,ay-38+i*4); G.quadraticCurveTo((ax+bx)/2,(ay+by)/2-66+i*4,bx,by-38+i*4); G.stroke();});
+    for(const [x,y,f] of [[ax,ay,'#ff6b6b'],[bx,by,'#4dabf7']]){ell(x,y-50+Math.sin(klokke*2+x)*2,5,6.5,f); strek([[x,y-44],[x,y-38]],'#555',.8);}}
+  const [sx,sy]=pkt(.5,.5,niv>2?84:70), tekst='🛝 LEKEPARK '+'★'.repeat(niv); G.font='800 10px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; const w=G.measureText(tekst).width+12; rekt(sx-w/2,sy-8,w,16,'#2f7d3a'); G.fillStyle='#fff'; G.fillText(tekst,sx,sy+.5);
 }
 function vasker(x,y,fase,vasking){
   person(x,y,'#ffc300',fase,4);

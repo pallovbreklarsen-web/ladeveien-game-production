@@ -90,7 +90,8 @@ const ITEMS = [
 ].map(a=>({id:a[0],navn:a[1],cat:a[2],b:a[3],h:a[4],pris:a[5],lvl:a[6],inn:a[7],farge:a[8],ikon:a[9]}));
 // det som bygges utenfor senteret (fast plass, ett av hver)
 const UTE={buss:{navn:'Bussholdeplass',ikon:'🚌',pris:8000,lvl:2,tekst:'25 % flere kunder'},
-  lek:{navn:'Lekeplass',ikon:'🛝',pris:6000,lvl:2,tekst:'Gladere kunder'},
+  lek:{navn:'Lekeplass',ikon:'🛝',pris:6000,lvl:2,tekst:'Gladere kunder',
+    niva:[{pris:12000,lvl:4,tekst:'Klatretårn og sandkasse'},{pris:25000,lvl:6,tekst:'Karusell og trampoline'}]},
   tog:{navn:'Togstasjon',ikon:'🚆',pris:40000,lvl:5,tekst:'40 % flere kunder'}};
 // oppdiktede superstjerner
 const STJERNER=['Luna Star','Jay Nova','Ruby Skye','Max Diamond','Aria Blaze','Leo Sterling'];
