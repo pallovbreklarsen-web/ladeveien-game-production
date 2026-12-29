@@ -1,6 +1,6 @@
 'use strict';
 // Butikker: b,h = ruter; pris i kr; lvl = nivå som låser opp; inn = salg per kunde
-const CATS = {mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', wc:'Fasiliteter', helse:'Helse', ute:'Utendørs', vei:'Trapper og heis', pynt:'Pynt og trivsel'};
+const CATS = {mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', nisje:'Nisjebutikker', wc:'Fasiliteter', helse:'Helse', ute:'Utendørs', vei:'Trapper og heis', auto:'Automater', pynt:'Pynt og trivsel'};
 const ITEMS = [
  ['wc','Toalett','wc',2,1,1500,1,0,'#8aa4b8','🚻'],
  ['trapp','Trapp','vei',1,2,1000,2,0,'#a7682f','🪜'],
@@ -12,6 +12,10 @@ const ITEMS = [
  ['fysio','Fysioterapeut','helse',3,2,18000,4,360,'#2563eb','🏃'],
  ['lege','Legekontor','helse',3,2,22000,4,420,'#0f766e','🩺'],
  ['tann','Tannlege','helse',3,2,26000,5,480,'#0891b2','🦷'],
+ ['brus','Brusautomat','auto',1,1,1800,1,25,'#d62828','🥤'],
+ ['snacks','Snacksautomat','auto',1,1,2500,2,35,'#e8871e','🍫'],
+ ['kaffeaut','Kaffeautomat','auto',1,1,3500,3,45,'#6b3b24','☕'],
+ ['isaut','Ismaskin','auto',1,1,5000,4,60,'#2a9fd0','🍦'],
  ['benk','Benk','pynt',1,1,400,1,0,'#a7682f','🪑'],
  ['blomst','Blomsterkasse','pynt',1,1,300,1,0,'#d6336c','🌷'],
  ['tre','Innetre','pynt',1,1,800,2,0,'#2f7d3a','🌳'],
@@ -78,6 +82,10 @@ const ITEMS = [
  ['tedbaker','Ted Baker','klar',3,2,46000,12,800,'#7a3b5e','🎀'],
  ['kors','Michael Kors','klar',3,2,55000,12,950,'#6b4f2a','👜'],
  ['burberry','Burberry','klar',3,3,80000,14,1350,'#8c6a43','🧥'],
+ ['massimo','Massimo Dutti','klar',3,2,32000,7,600,'#3d342c','🧥'],
+ ['gutta','Gutta på Haugen','nisje',3,2,9500,2,240,'#2f5d3a','🧀'],
+ ['foto','Fotobutikken','nisje',2,2,14000,3,330,'#1f2d3d','📷'],
+ ['vinkjeller','Vinkjelleren til Anders','nisje',3,2,28000,4,620,'#4a0e1c','🍷'],
  ['ikea','IKEA','hjem',5,4,90000,12,1500,'#0058a3','🔩']
 ].map(a=>({id:a[0],navn:a[1],cat:a[2],b:a[3],h:a[4],pris:a[5],lvl:a[6],inn:a[7],farge:a[8],ikon:a[9]}));
 // det som bygges utenfor senteret (fast plass, ett av hver)
@@ -87,4 +95,12 @@ const UTE={buss:{navn:'Bussholdeplass',ikon:'🚌',pris:8000,lvl:2,tekst:'25 % f
 // oppdiktede superstjerner
 const STJERNER=['Luna Star','Jay Nova','Ruby Skye','Max Diamond','Aria Blaze','Leo Sterling'];
 const ITEM = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
-const erButikk = u => !['wc','pynt','vei'].includes(ITEM[u.id].cat);
+const erButikk = u => !['wc','pynt','vei','auto'].includes(ITEM[u.id].cat);
+// det som ligger under «Butikk» i menyen (butikker og spisesteder), resten er fasiliteter
+const BUTIKKCAT=['nisje','mat','klar','blom','kafe','kiosk','tech','leker','pleie','sport','dyr','hjem'];
+// døgnet: åpent 10–22, kundene kommer fra 09, natten går fortere
+const APNER=10, STENGER=22, TIME_SEK=20, NATT_SEK=8, BYGGETID=72;
+const PARK={plasser:14,vei:{pris:5000,lvl:2},etg:[{pris:15000,lvl:2},{pris:25000,lvl:4},{pris:40000,lvl:6}],
+  system:[{navn:'Bom og ledig-skilt',pris:12000,lvl:3},{navn:'Helautomatisk parkering',pris:28000,lvl:6}],vask:{pris:14000,lvl:4,inn:150}};
+// søppelanlegget bygges utenfor og oppgraderes i tre nivåer
+const AVFALL={navn:['Søppeldunker','Søppelcontainer','Komprimator'],pris:[3000,9000,22000],lvl:[1,3,5],kap:[10,35,80,160]};

@@ -32,9 +32,21 @@ function blomster(i,j){
   const liste=[['tulipan','#ff4d6d'],['solsikke'],['rose','#d00033'],['prestekrage'],['tulipan','#ffd23f'],['rose','#ff8fab'],['tulipan','#9d4edd']];
   let n=0; for(const [a,b] of [[-.2,-.2],[0,-.2],[-.2,0],[.2,-.2],[0,0],[-.2,.2],[.2,0],[0,.2],[.2,.2]]){const [t,c]=liste[n++%liste.length]; const [x,y]=P(i+a,j+b,6); VARE[t](x,y,c);}
 }
-function benk(i,j){
-  skygge(i,j,17);
-  boks(i-.4,j-.15,0,.8,.3,5,'#eef1f7'); boks(i-.37,j-.12,5,.54,.24,3,'#6f8ff0'); boks(i+.2,j-.12,5,.17,.24,5,'#f4efe4'); plante(i+.29,j,10,.65);
+function benk(i,j,niv=1){
+  const [tre_,pute]=[['#eef1f7','#6f8ff0'],['#8b5a2b','#e8590c'],['#c9a227','#9c36b5']][niv-1];
+  skygge(i,j,niv>1?20:17);
+  if(niv>1){boks(i-.4,j-.2,5,.62,.07,11,tre_); for(const d of [-.44,.18]) boks(i+d,j-.18,5,.05,.34,6,tre_);}   // rygg og armlener
+  boks(i-.4,j-.15,0,.8,.3,5,tre_); boks(i-.37,j-.12,5,.54,.24,3,pute); boks(i+.2,j-.12,5,.17,.24,5,'#f4efe4'); plante(i+.29,j,10,niv>2?.95:.65);
+  if(niv>2){plante(i-.45,j+.2,0,.6); for(const d of [-.2,0]) prikk(i+d,j-.17,19,1.6,'#ffe066');}
+}
+function automat(u){
+  const it=ITEM[u.id]; skygge(.5,.5,20);
+  boks(.18,.24,0,.64,.52,42,it.farge); boks(.16,.22,42,.68,.56,4,tone(it.farge,1.45));
+  poly([P(.24,.77,36),P(.62,.77,36),P(.62,.77,14),P(.24,.77,14)],'#e7f5ff','#ffffff',1);
+  for(let r=0;r<3;r++) for(let k=0;k<3;k++) prikk(.3+k*.12,.77,31-r*7,2,u.id==='kaffeaut'?'#8b5a2b':fg(r*3+k+u.id.length));
+  poly([P(.68,.77,34),P(.77,.77,34),P(.77,.77,22),P(.68,.77,22)],'#343a40');
+  poly([P(.28,.77,9),P(.66,.77,9),P(.66,.77,4),P(.28,.77,4)],'#212529');
+  const [x,y]=P(.5,.5,56); sirk(x,y,9,'#ffffff'); G.font='11px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillStyle='#000'; G.fillText(it.ikon,x,y+1);
 }
 function fontene(i,j){
   boks(i+.15,j+.15,0,1.7,1.7,7,'#cfd4da'); poly(flate(i+.27,j+.27,1.46,1.46,7),'#58b7e8');
@@ -42,18 +54,63 @@ function fontene(i,j){
   for(let k=0;k<22;k++){const a=k*2.4, r=.12+(k%5)*.09; prikk(i+1+Math.cos(a)*r,j+1+Math.sin(a)*r,31-r*34,1.6,'#d9f3ff');}
 }
 const HAR=['#4a2a18','#1d1a22','#e3a84a','#a8431d','#6b4a8e','#c9c4bd'];
+const HUD=['#ffd9b5','#f7c9a0','#e8b088','#c98e62','#9c6b45'], BUKSE=['#3a3f63','#2f4858','#5b4636','#24262e','#4a6fa5','#7a5c8e'], SKO=['#2b2b33','#ffffff','#8b3a2b','#1f4e79'];
+let utenFolk=false; // når senteret er stengt, tegnes butikkene uten folk
 function person(x,y,farge,fase,pose){ // skjermkoordinater for føttene
-  const s=fase?Math.sin(fase)*2.2:0, hopp=fase?Math.abs(Math.cos(fase))*1:0;
-  G.fillStyle='#1e2a5030'; G.beginPath(); G.ellipse(x,y,6.5,3.2,0,0,7); G.fill();
-  G.strokeStyle='#3a3f63'; G.lineWidth=2.8; G.lineCap='round'; G.beginPath(); G.moveTo(x-2,y-7); G.lineTo(x-2+s,y-1.5); G.moveTo(x+2,y-7); G.lineTo(x+2-s,y-1.5); G.stroke();
+  if(utenFolk) return;
+  const skurk=farge==='skurk'; if(skurk) farge='#f4f4f4';
+  const s=fase?Math.sin(fase)*2.6:0, hopp=fase?Math.abs(Math.cos(fase))*1.1:0;
+  const hud=HUD[pose%5===0?3:pose%11===0?4:pose%3===0?1:pose%7===0?2:0], bukse=skurk?'#f4f4f4':BUKSE[pose%BUKSE.length], sko=skurk?'#111111':SKO[pose%SKO.length];
+  const linje=(x1,y1,x2,y2,c,w)=>{G.strokeStyle=c; G.lineWidth=w; G.beginPath(); G.moveTo(x1,y1); G.lineTo(x2,y2); G.stroke();};
+  const prikk_=(a,b,r,c)=>{G.fillStyle=c; G.beginPath(); G.arc(a,b,r,0,7); G.fill();};
+  G.lineCap='round';
+  G.fillStyle='#1e2a5030'; G.beginPath(); G.ellipse(x,y,6.8,3.2,0,0,7); G.fill();
+  // bein og sko
+  for(const [d,f] of [[-2.1,s],[2.1,-s]]){
+    linje(x+d,y-7.5,x+d+f,y-2,bukse,3);
+    if(skurk) for(const h of [.3,.7]) linje(x+d+f*h-1.4,y-7.5+5.5*h,x+d+f*h+1.4,y-7.5+5.5*h,'#111',1.1);
+    G.fillStyle=sko; G.beginPath(); G.ellipse(x+d+f+.5,y-1.3,2.1,1.4,0,0,7); G.fill();
+  }
   y-=hopp;
-  G.fillStyle=farge; G.beginPath(); G.moveTo(x-5,y-5.5); G.lineTo(x-4,y-13); G.quadraticCurveTo(x,y-16,x+4,y-13); G.lineTo(x+5,y-5.5); G.closePath(); G.fill(); G.strokeStyle='#00000040'; G.lineWidth=.7; G.stroke();
-  const har=HAR[pose%HAR.length];
-  if(pose%2){G.fillStyle=har; G.beginPath(); G.ellipse(x,y-18,7,8,0,0,7); G.fill();}
-  G.fillStyle=pose%5?'#ffd9b5':'#c98e62'; G.beginPath(); G.arc(x,y-19,5.8,0,7); G.fill(); G.strokeStyle='#00000035'; G.stroke();
-  G.fillStyle=har; G.beginPath(); G.arc(x,y-20,6.2,3.05,6.38); G.quadraticCurveTo(x+1,y-21,x-6.2,y-19.4); G.fill();
-  G.fillStyle='#2b2036'; for(const e of [-2.1,2.1]){G.beginPath(); G.arc(x+e,y-18,1,0,7); G.fill();}
-  if(pose%3===0){G.fillStyle=['#ff6f91','#ffc75f','#6c9bff'][pose%9/3|0]; G.fillRect(x+4.5,y-10,4.5,5.5); G.strokeStyle='#555'; G.beginPath(); G.arc(x+6.7,y-10,1.7,3.14,6.28); G.stroke();}
+  const har=HAR[pose%HAR.length], stil=pose%6;
+  if(!skurk&&stil===1){G.fillStyle=har; G.beginPath(); G.ellipse(x,y-17,7.2,8.6,0,0,7); G.fill();}   // langt hår
+  if(!skurk&&stil===3){prikk_(x-6.4,y-17.5,2.6,har); linje(x-6.4,y-16,x-7-s*.3,y-11,har,2.6);}       // hestehale
+  // armer bak overkroppen
+  for(const [d,f] of [[-4,-s],[4,s]]){linje(x+d,y-12.6,x+d*1.45+f*.45,y-7.6,skurk?'#f4f4f4':farge,2.4); prikk_(x+d*1.5+f*.55,y-6.8,1.35,hud);}
+  // overkropp
+  const kropp=()=>{G.beginPath(); G.moveTo(x-5,y-6); G.lineTo(x-4.3,y-13); G.quadraticCurveTo(x,y-16.2,x+4.3,y-13); G.lineTo(x+5,y-6); G.closePath();};
+  G.fillStyle=farge; kropp(); G.fill();
+  if(skurk){G.save(); kropp(); G.clip(); G.fillStyle='#111'; for(let h=-15;h<-6;h+=3.2) G.fillRect(x-7,y+h,14,1.6); G.restore();}
+  else{
+    G.fillStyle='#ffffff30'; G.fillRect(x-4,y-13,2.2,6.2);   // lys på siden
+    if(pose%4===0){linje(x,y-13.5,x,y-6.5,'#00000055',.8); for(const k of [-11.5,-9,-6.8]) prikk_(x+1.2,y+k,.55,'#fff');}  // jakke
+    else if(pose%4===1) for(const h of [-11.5,-8.8]) linje(x-4.2,y+h,x+4.2,y+h,'#ffffffaa',1);                              // striper
+    else if(pose%4===2) prikk_(x,y-10,1.9,'#ffffffcc');                                                                      // trykk
+    linje(x-4.6,y-6.3,x+4.6,y-6.3,'#00000050',1.2);                                                                          // belte
+  }
+  G.strokeStyle='#00000040'; G.lineWidth=.7; kropp(); G.stroke();
+  G.fillStyle=hud; G.fillRect(x-1.5,y-15.6,3,2);             // hals
+  prikk_(x-5.6,y-18.8,1.3,hud); prikk_(x+5.6,y-18.8,1.3,hud);
+  G.fillStyle=hud; G.beginPath(); G.arc(x,y-19,5.8,0,7); G.fill(); G.strokeStyle='#00000035'; G.lineWidth=.7; G.stroke();
+  if(skurk){
+    G.fillStyle='#111'; G.beginPath(); G.roundRect?G.roundRect(x-6,y-21,12,4.6,2.2):G.rect(x-6,y-21,12,4.6); G.fill();   // skurkemaske
+    for(const e of [-2.2,2.2]){prikk_(x+e,y-18.7,1.35,'#fff'); prikk_(x+e,y-18.7,.65,'#111');}
+    G.fillStyle='#22252e'; G.beginPath(); G.arc(x,y-21,5.9,Math.PI,0); G.fill(); G.fillRect(x-6.2,y-21.6,12.4,1.4);       // lue
+    linje(x-1.6,y-15.6,x+1.8,y-15.9,'#7a3b2e',.8);
+    return;
+  }
+  for(const e of [-2.1,2.1]){prikk_(x+e,y-18.2,1.15,'#fff'); prikk_(x+e+.15,y-18,.8,'#2b2036'); linje(x+e-1,y-20,x+e+1,y-20.2,har,.6);}
+  linje(x,y-17.8,x+.3,y-16.8,'#00000030',.7);
+  G.strokeStyle='#a0453a'; G.lineWidth=.8; G.beginPath(); G.arc(x,y-16.6,1.6,.35,2.8); G.stroke();
+  prikk_(x-3.7,y-16.7,1,'#ff7b7b55'); prikk_(x+3.7,y-16.7,1,'#ff7b7b55');
+  if(stil===4){const lue=fg(pose); G.fillStyle=lue; G.beginPath(); G.arc(x,y-21,6,Math.PI,0); G.fill(); G.fillRect(x-1,y-21.8,8.4,1.6); prikk_(x,y-27,1,'#fff');}  // caps
+  else{
+    G.fillStyle=har; G.beginPath(); G.arc(x,y-20,6.3,3.05,6.38); G.quadraticCurveTo(x+1,y-21.5,x-6.3,y-19.4); G.fill();
+    if(stil===2) prikk_(x,y-26.5,2.6,har);                                                     // hårtopp
+    if(stil===5) for(let a=0;a<6;a++) prikk_(x-5+a*2,y-23.6-Math.sin(a*.63)*2,2.1,har);        // krøller
+  }
+  if(pose%8===3){G.strokeStyle='#333'; G.lineWidth=.6; for(const e of [-2.2,2.2]){G.beginPath(); G.arc(x+e,y-18.1,1.9,0,7); G.stroke();} linje(x-.3,y-18.2,x+.3,y-18.2,'#333',.6);}  // briller
+  if(pose%3===0){const c=['#ff6f91','#ffc75f','#6c9bff'][pose%9/3|0]; G.strokeStyle='#555'; G.lineWidth=.7; G.beginPath(); G.arc(x+7.4,y-7.4,1.8,3.14,6.28); G.stroke(); G.fillStyle=c; G.fillRect(x+5.2,y-7.2,4.6,5.4); G.fillStyle='#ffffff88'; G.fillRect(x+6,y-5.6,3,1);}
 }
 // rundt utstillingsbord med varer
 function podium(i,j,n,r=.26){
@@ -97,6 +154,9 @@ const VARE={
   melk:(x,y,c='#1d70c9')=>{rekt(x-2.4,y-7,4.8,7,'#ffffff'); form([[x-2.4,y-7],[x,y-9],[x+2.4,y-7]],'#e9ecef'); rekt(x-2.4,y-4.6,4.8,2.6,c); sirk(x,y-3.3,.8,'#fff');},
   brod:(x,y)=>{ell(x,y-2.6,4.2,2.8,'#c8833a'); ell(x,y-3.4,3.6,1.8,'#e0a458'); for(const d of [-1.8,0,1.8]) strek([[x+d-.6,y-4.4],[x+d+.6,y-2.6]],'#9c5f22',.7);},
   flaske:(x,y,c)=>{rekt(x-1.6,y-6.6,3.2,6.6,c); rekt(x-.7,y-9.2,1.4,2.8,c); rekt(x-.8,y-10,1.6,1,'#e63946'); rekt(x-1.6,y-4.6,3.2,2.2,'#fff8');},
+  kamera:(x,y)=>{rekt(x-4.500,y-6,9,6,'#212529'); rekt(x-2.500,y-7.500,4,1.6,'#212529'); sirk(x+.5,y-3,2.6,'#495057'); sirk(x+.5,y-3,1.5,'#74c0fc'); sirk(x-3,y-4.800,.6,'#fa5252');},
+  objektiv:(x,y)=>{rekt(x-2.600,y-7,5.2,7,'#1a1b1e'); rekt(x-2.600,y-5,5.2,1,'#adb5bd'); ell(x,y-7,2.6,1.2,'#74c0fc');},
+  skinke:(x,y)=>{strek([[x,y-14],[x,y-10]],'#8d6e53',.8); ell(x,y-5,3.4,5.500,'#a8453a'); ell(x-.6,y-6,1.6,3,'#d9756a'); rekt(x-1,y-11.500,2,2.6,'#f1e3c6');},
   eske:(x,y,c)=>{rekt(x-2.8,y-8,5.6,8,c); rekt(x-2.8,y-8,5.6,1.8,'#ffffffcc'); sirk(x,y-3.2,1.7,'#ffe066'); sirk(x+.5,y-3.6,.6,'#c8833a');},
   hermetikk:(x,y,c)=>{rekt(x-2.3,y-5,4.6,5,'#c9ced6'); rekt(x-2.3,y-3.9,4.6,2.8,c); ell(x,y-5,2.3,.9,'#eef1f4');},
   ost:(x,y)=>{form([[x-4,y],[x-4,y-3],[x+4,y-6],[x+4,y]],'#ffd23f'); sirk(x-1.5,y-1.8,.9,'#d99a00'); sirk(x+2,y-3,.7,'#d99a00');},
@@ -250,6 +310,39 @@ function innredning(it,b,h){
     return ting.sort((p,q)=>p.d-q.d);
   }
   const kass=()=>add(b-.5,h-.3,()=>kasse(b-.78,h-.36));
+  if(id==='vinkjeller'){
+    // mursteinsvegger, vinreoler, fat, smaksbord og levende lys
+    const stein=(i,j,langs)=>{for(let r=0;r<4;r++) for(let k=0;k<(langs==='i'?b:h)*3;k++){const s=k/3+(r%2)*.16; if(s>(langs==='i'?b:h)-.3) continue; const z=3+r*7; strek(langs==='i'?[P(s,.01,z),P(s+.24,.01,z)]:[P(.01,s,z),P(.01,s+.24,z)],'#5d4f43',1);}};
+    add(0,0,()=>{stein(0,0,'i'); stein(0,0,'j');});
+    const vinreol=(i,j,len,langs)=>{const w=langs==='i'?len:.2, dp=langs==='i'?.2:len; boks(i,j,0,w,dp,26,'#5a3a22'); for(let r=0;r<4;r++) for(let t=.1;t<len-.05;t+=.14){const [x,y]=langs==='i'?P(i+t,j+dp,4+r*6):P(i+w,j+t,4+r*6); sirk(x,y,2.3,'#2a150c'); sirk(x,y,1.3,(r+Math.round(t*9))%5?'#3f7d4a':'#9d2235');} boks(i-.02,j-.02,26,w+.04,dp+.04,2,'#8a5a34');};
+    add(.2,.1,()=>vinreol(.25,.05,b-.5,'i')); add(.1,h/2,()=>vinreol(.05,.4,h-.8,'j'));
+    const fat=(i,j)=>{skygge(i,j,13); const [x,y]=P(i,j); ell(x,y-1,9,4.5,'#4a2c17'); rekt(x-9,y-15,18,14,'#8a5a34'); for(const d of [-4,0,4]) strek([[x+d,y-15],[x+d,y-1]],'#6b4226',.8); for(const z of [-13,-5]) strek([[x-9.4,y+z],[x+9.4,y+z]],'#2b2b2b',1.6); ell(x,y-15,9,4.5,'#a86f42'); sirk(x+2,y-15,1,'#3b2312');};
+    add(b-.35,.6,()=>fat(b-.32,.55)); add(b-.35,1.15,()=>{fat(b-.3,1.1); const [x,y]=P(b-.3,1.1,15); VARE.flaske(x-3,y,'#3f7d4a'); VARE.flaske(x+3,y+1,'#5a1220');});
+    add(1.4,h-.6,()=>{disk(.7,h-.85,1.1,.42,9,'#5a3a22',['flaske','flaske','ost'],3,.3); const [x,y]=P(1.25,h-.65,11); for(const dx of [-9,9]){strek([[x+dx,y],[x+dx,y-4]],'#dee2e6',.8); ell(x+dx,y-6,2.2,2.6,'#ffffff88'); ell(x+dx,y-5.4,1.7,1.6,'#9d2235');} rekt(x-1,y-8,2,8,'#f8f0d8'); const g=G.createRadialGradient(x,y-10,0,x,y-10,11); g.addColorStop(0,'#ffd43bcc'); g.addColorStop(1,'#ffd43b00'); G.fillStyle=g; G.beginPath(); G.arc(x,y-10,11,0,7); G.fill(); sirk(x,y-10,1.6,'#ffec99');});
+    add(b*.6,h*.5,()=>{const [x,y]=P(b*.62,h*.48); person(x,y,'#2b2b2b',0,8); rekt(x-3.500,y-12,7,7,'#5a1220'); VARE.flaske(x+8,y-6,'#3f7d4a');});
+    add(b-.3,h-.25,()=>{for(const d of [0,.02]) boks(b-.55,h-.45,d*400,.34,.34,8,'#a9794a'); const [x,y]=P(b-.38,h-.28,16); VARE.flaske(x-3,y,'#3f7d4a'); VARE.flaske(x+3,y,'#9d2235');});
+    return ting.sort((p,q)=>p.d-q.d);
+  }
+  if(id==='foto'){
+    add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,['kamera','objektiv','kamera','eske'],n,.3));
+    add(.05,h/2,()=>{for(let k=0;k<3;k++){const y0=.35+k*.45; if(y0>h-.5) continue; poly([P(.03,y0,14),P(.03,y0+.34,14),P(.03,y0+.34,29),P(.03,y0,29)],'#fff','#222',1.2); poly([P(.04,y0+.04,16),P(.04,y0+.3,16),P(.04,y0+.3,27),P(.04,y0+.04,27)],['#74c0fc','#ffa94d','#8ce99a'][k]);}});
+    const stativet=(i,j,f)=>{skygge(i,j,9); const [x,y]=P(i,j); for(const dx of [-7,0,7]) strek([[x,y-17],[x+dx,y+(dx?0:3)]],'#495057',1.3); f(x,y-17);};
+    add(b*.35,h*.6,()=>stativet(b*.35,h*.6,(x,y)=>VARE.kamera(x,y+1)));
+    add(b-.35,h*.5,()=>stativet(b-.35,h*.5,(x,y)=>{rekt(x-8,y-14,16,14,'#212529'); rekt(x-6,y-12,12,10,'#fff9db');}));
+    add(.8,h-.35,()=>disk(.25,h-.55,b-1,.34,9,'#1f2d3d',['objektiv','kamera','mobil'],n,.32));
+    add(b-.4,h-.25,()=>person(...P(b-.4,h-.25),'#495057',0,3));
+    return ting.sort((p,q)=>p.d-q.d);
+  }
+  if(id==='gutta'){
+    add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,['hermetikk','flaske','brod','ost'],n+3,.25));
+    add(.6,.45,()=>{strek([P(.3,.35,30),P(b-.3,.35,30)],'#6f4e37',1.6); for(let i=.45;i<b-.4;i+=.4){const [x,y]=P(i,.35,30); VARE.skinke(x,y+14);}});
+    add(b/2,.75,()=>person(...P(b*.45,.68),'#2f5d3a',0,9));
+    add(b/2,1,()=>disk(.3,.85,b-.6,.34,10,'#6f4e37',['ost','polse','ost','brod'],n,.28));
+    const frukt=[['eple','#e5322d'],['gulrot'],['eple','#8ac926'],['banan'],['brod']];
+    for(let k=0;k<Math.min(5,Math.floor((b-.3)/.5));k++) add(.3+k*.5+.2,h-.28,()=>kurv(.2+k*.5,h-.48,...frukt[k]));
+    add(b-.2,1.5,()=>disk(b-.5,h*.55,.34,.34,7,'#a9794a',['ost','flaske'],n,.2));
+    return ting.sort((p,q)=>p.d-q.d);
+  }
   if(c==='mat'){
     add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,['melk','eske','flaske','hermetikk','brod'],n));
     add(.1,.5,()=>reol(.08,.45,h-1.05,'j',2,['flaske','hermetikk','eske','ost'],n+2));
@@ -258,7 +351,7 @@ function innredning(it,b,h){
     for(let k=0;k<Math.min(5,Math.floor((b-.95)/.46));k++){const i=.2+k*.46; add(i+.2,h-.3,()=>kurv(i,h-.46,...frukt[k]));}
     kass();
   }else if(c==='klar'){
-    const stil={primark:['tskjorte','kjole',['#0094d4','#ff6b6b','#ffd23f','#2a9d8f']],gap:['bukse','tskjorte',['#0a2240','#5a7fb5','#f2e9e4']],riverisland:['kjole','dress',['#2d2d2d','#b5838d','#e5989b']],topshop:['kjole','tskjorte',['#111111','#f72585','#ffc8dd']],hollister:['tskjorte','bukse',['#1f3a5f','#e76f51','#f4f1de']],urban:['tskjorte','bukse',['#4a5d23','#bc6c25','#dda15e','#606c38']],abercrombie:['tskjorte','bukse',['#14213d','#8d99ae','#edf2f4']],tommy:['tskjorte','dress',['#00174f','#c1121f','#ffffff']],calvin:['bukse','tskjorte',['#2f2f2f','#ffffff','#8d8f99']],ralph:['tskjorte','dress',['#041e42','#2a7f62','#c1121f','#f2e9e4']],tedbaker:['kjole','dress',['#7a3b5e','#f4acb7','#2a9d8f']],kors:['kjole','dress',['#6b4f2a','#111111','#e9d8a6']],burberry:['dress','kjole',['#c8a97e','#8c6a43','#1d1d1d']],levis:['bukse','tskjorte',['#1f3a68','#34568b','#5a7fb5']],mango:['kjole','tskjorte',['#c9ada7','#e9c46a','#3b3029']],uniqlo:['tskjorte','bukse',['#c4001a','#f2e9e4','#457b9d','#2a9d8f']],gucci:['kjole','dress',['#0b4b37','#9a031e','#d4af37']],dressmann:['dress','bukse',['#14233c','#3a3a44','#6b5b4b']],zara:['kjole','dress',['#222222','#c9ada7','#f2e9e4','#9a031e']],hm:['kjole','tskjorte'],cubus:['tskjorte','bukse']}[id]||['tskjorte','kjole'];
+    const stil={massimo:['dress','kjole',['#3d342c','#c2b09a','#1d2a3a','#efe9df']],primark:['tskjorte','kjole',['#0094d4','#ff6b6b','#ffd23f','#2a9d8f']],gap:['bukse','tskjorte',['#0a2240','#5a7fb5','#f2e9e4']],riverisland:['kjole','dress',['#2d2d2d','#b5838d','#e5989b']],topshop:['kjole','tskjorte',['#111111','#f72585','#ffc8dd']],hollister:['tskjorte','bukse',['#1f3a5f','#e76f51','#f4f1de']],urban:['tskjorte','bukse',['#4a5d23','#bc6c25','#dda15e','#606c38']],abercrombie:['tskjorte','bukse',['#14213d','#8d99ae','#edf2f4']],tommy:['tskjorte','dress',['#00174f','#c1121f','#ffffff']],calvin:['bukse','tskjorte',['#2f2f2f','#ffffff','#8d8f99']],ralph:['tskjorte','dress',['#041e42','#2a7f62','#c1121f','#f2e9e4']],tedbaker:['kjole','dress',['#7a3b5e','#f4acb7','#2a9d8f']],kors:['kjole','dress',['#6b4f2a','#111111','#e9d8a6']],burberry:['dress','kjole',['#c8a97e','#8c6a43','#1d1d1d']],levis:['bukse','tskjorte',['#1f3a68','#34568b','#5a7fb5']],mango:['kjole','tskjorte',['#c9ada7','#e9c46a','#3b3029']],uniqlo:['tskjorte','bukse',['#c4001a','#f2e9e4','#457b9d','#2a9d8f']],gucci:['kjole','dress',['#0b4b37','#9a031e','#d4af37']],dressmann:['dress','bukse',['#14233c','#3a3a44','#6b5b4b']],zara:['kjole','dress',['#222222','#c9ada7','#f2e9e4','#9a031e']],hm:['kjole','tskjorte'],cubus:['tskjorte','bukse']}[id]||['tskjorte','kjole'];
     add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,['brettet','brettet','sko','brettet'],n,.27));
     for(const [k,j] of rad(.62,h-.85,.62).entries()) for(const [m,i] of rad(.22,b-.85,.82).entries()) add(i+.3,j,()=>stativ(i,j,.6,stil[(k+m)%2],n+k*2+m*5,stil[2]));
     add(.3,h-.22,()=>utstillingsdukke(.3,h-.24,stil[0],stil[2]?stil[2][0]:'#e63946'));
@@ -359,7 +452,7 @@ function symbol(it,x,y){
       seven:['brus','#e5631c',4.5],subway:['baguett',null,4],starbucks:['kopp','#ffffff',4],dunkin:['smultring',null,4.5],kfc:['kylling',null,4.5],dominos:['pizza',null,3],lidl:['brod',null,4],
       nike:['sko','#e63946',2.5],adidas:['sko','#0057b8',2.5],levis:['bukse','#34568b',4.5],gucci:['veske','#8b5a2b',4],lego:['klosser',null,4],samsung:['mobil',null,4.5],apple:['laptop',null,4],
       bodyshop:['parfyme','#8ac926',4.5],sephora:['leppestift',null,5],nyx:['leppestift','#ff2e88',5],lush:['badebombe','#ff8fab',3.5],kicks:['leppestift','#d6006d',5],rituals:['flaske','#7a1f2b',5],mac:['leppestift','#c1121f',5],douglas:['parfyme','#5ec6bd',4.5],tilbury:['parfyme','#d9a066',4.5],kors:['veske','#6b4f2a',4],pandora:['ring',null,4],decathlon:['sykkel',null,5],
-      xxl:['fotball',null,3.6],gsport:['ski',it.farge,9],meny:['eple','#e5322d',4],kiwi:['banan',null,5],rema:['melk','#1d70c9',4.5],ikea:['lampe','#ffd166',5.5],skeidar:['bamse',null,5],blomster:['tulipan','#ff4d8d',7]})[id]||(c==='hjem'?['pute',it.farge,3.5]:['eple','#e5322d',4]);
+      xxl:['fotball',null,3.6],vinkjeller:['flaske','#7a1028',5],foto:['kamera',null,3.500],gutta:['ost',null,3],gsport:['ski',it.farge,9],meny:['eple','#e5322d',4],kiwi:['banan',null,5],rema:['melk','#1d70c9',4.5],ikea:['lampe','#ffd166',5.5],skeidar:['bamse',null,5],blomster:['tulipan','#ff4d8d',7]})[id]||(c==='hjem'?['pute',it.farge,3.5]:['eple','#e5322d',4]);
     G.save(); G.translate(x,y); G.scale(v==='ski'?.62:v==='sykkel'?.6:1.05,v==='ski'?.62:v==='sykkel'?.6:1.05); VARE[v](0,dy,f); G.restore();
   }
 }
@@ -381,24 +474,26 @@ function skilt(it,niv,b,h){
   for(let k=0;k<niv-1;k++){G.font='9px sans-serif'; G.fillStyle='#ffd23f'; G.strokeStyle='#8a5a00'; G.lineWidth=.6; G.textAlign='center'; G.strokeText('★',midt-5+k*10+(niv===2?5:0),y-5); G.fillText('★',midt-5+k*10+(niv===2?5:0),y-5);}
 }
 function sprite(u,dorside,dorpos){
-  const it=ITEM[u.id], [b,h]=dims(it,u.r), nokkel=[u.id,u.r,u.niv,dorside,dorpos,!!u.opp,!!u.topp].join();
+  const it=ITEM[u.id], [b,h]=dims(it,u.r), nokkel=[u.id,u.r,u.niv,dorside,dorpos,!!u.opp,!!u.topp,!erApent()].join();
   let s=spriter.get(nokkel); if(s) return s;
   const c=document.createElement('canvas'), mx=14, topp=84;
   const w=(b+h)*TW/2+mx*2, ht=(b+h)*TH/2+topp+12, ox=h*TW/2+mx, oy=topp;
   c.width=w*SS; c.height=ht*SS; const forrige=G; G=c.getContext('2d'); G.setTransform(SS,0,0,SS,ox*SS,oy*SS);
   if(it.cat==='vei'){
     if(u.id==='heis') heisen(u.topp); else trappen(u.id==='rulletrapp',b,h,u.opp,u.topp);
+  }else if(it.cat==='auto'){
+    automat(u);
   }else if(it.cat==='pynt'){
-    if(u.id==='benk') benk(.5,.5); else if(u.id==='blomst') blomster(.5,.5); else if(u.id==='ballong') ballonger(.5,.5); else if(u.id==='tre'){boks(.22,.22,0,.56,.56,4,'#c9b79c'); tre(.5,.5);} else fontene(0,0);
+    if(u.id==='benk') benk(.5,.5,u.niv); else if(u.id==='blomst') blomster(.5,.5); else if(u.id==='ballong') ballonger(.5,.5); else if(u.id==='tre'){boks(.22,.22,0,.56,.56,4,'#c9b79c'); tre(.5,.5);} else fontene(0,0);
   }else{
     // gulv med teppe i midten
-    const [g1,g2,t1]={mat:['#fdf1d6','#f8e6bd','#9fd39a'],klar:['#ffd9d6','#fbc9c8','#c96f73'],kafe:['#f7e0c3','#efd1ab','#d98e6a'],kiosk:['#fff0c9','#fbe3a8','#f4a261'],sport:['#cdeee2','#b7e3d4','#4f9fcf'],dyr:['#e5f4c9','#d6ecaf','#8cc0a0'],hjem:['#eadcf7','#ddcbf0','#a98bd0'],wc:['#e3f4fb','#cde9f6','#a9d6ea'],blom:['#eef8e4','#e0f0d0','#f4b6c8'],tech:['#f4f5f7','#e8eaee','#c9d1dc'],leker:['#fff3b8','#ffe989','#f28482'],pleie:['#fbe7ef','#f5d5e2','#c78fa9'],helse:['#eefaf8','#ddf2ef','#9fd6cd']}[it.cat];
+    const [g1,g2,t1]={mat:['#fdf1d6','#f8e6bd','#9fd39a'],klar:['#ffd9d6','#fbc9c8','#c96f73'],kafe:['#f7e0c3','#efd1ab','#d98e6a'],kiosk:['#fff0c9','#fbe3a8','#f4a261'],sport:['#cdeee2','#b7e3d4','#4f9fcf'],dyr:['#e5f4c9','#d6ecaf','#8cc0a0'],hjem:['#eadcf7','#ddcbf0','#a98bd0'],wc:['#e3f4fb','#cde9f6','#a9d6ea'],blom:['#eef8e4','#e0f0d0','#f4b6c8'],tech:['#f4f5f7','#e8eaee','#c9d1dc'],nisje:['#e9dcc3','#ddceb0','#8d6e4f'],leker:['#fff3b8','#ffe989','#f28482'],pleie:['#fbe7ef','#f5d5e2','#c78fa9'],helse:['#eefaf8','#ddf2ef','#9fd6cd']}[u.id==='vinkjeller'?'vin':it.cat]||['#5c3d29','#503422','#3b2317'];
     poly(flate(0,0,b,h),g1);
     for(let i=0;i<b*3;i++) for(let j=0;j<h*3;j++) if((i+j)%2) poly(flate(i/3,j/3,1/3,1/3),g2);
     poly(flate(.3,.45,b-.6,h-.65),t1,'#ffffffcc',2); poly(flate(.42,.57,b-.84,h-.89),null,'#ffffff80',1);
-    const d=sd=>dorside===sd?dorpos:null, v=tone(it.farge,1.55);
-    side([0,0],[b,0],32,v,d('N'),true); side([0,0],[0,h],32,tone(it.farge,1.45),d('V'),true);
-    for(const t of innredning(it,b,h)) t.f();
+    const d=sd=>dorside===sd?dorpos:null, v=u.id==='vinkjeller'?'#8a7868':tone(it.farge,1.55);
+    side([0,0],[b,0],32,v,d('N'),true); side([0,0],[0,h],32,u.id==='vinkjeller'?'#776656':tone(it.farge,1.45),d('V'),true);
+    utenFolk=!erApent(); for(const t of innredning(it,b,h)) t.f(); utenFolk=false;
     side([b,0],[b,h],13,'#c4ecff66',d('O'),false); side([0,h],[b,h],13,'#d8f4ff66',d('S'),false);
     for(const [i,j] of [[b,0],[b,h],[0,h]]) boks(i-.035,j-.035,0,.07,.07,15,'#f4f6fb');
     // dørmatte
@@ -412,6 +507,27 @@ function sprite(u,dorside,dorpos){
 }
 
 // ---------- trapper og heis ----------
+function byggeplass(x,y,b,h,it,dager,t,natt){
+  poly(flate(x,y,b,h),'#c9a77a','#8d6e4f',1.5);
+  for(let k=0;k<b*h*5;k++) prikk(x+((k*.618)%1)*b,y+((k*.414)%1)*h,0,1.4,'#a8875c');
+  const hy=[[x+.15,y+.15],[x+b-.15,y+.15],[x+b-.15,y+h-.15],[x+.15,y+h-.15]];
+  const stang=(i,j)=>strek([P(i,j,0),P(i,j,34)],'#868e96',2);
+  stang(...hy[0]); stang(...hy[1]); stang(...hy[3]);
+  for(const z of [16,34]){strek([P(...hy[0],z),P(...hy[1],z)],'#d9a441',3); strek([P(...hy[0],z),P(...hy[3],z)],'#d9a441',3);}
+  boks(x+.25,y+.25,0,b-.5,.14,13,'#c96f4a');   // halvferdig vegg
+  boks(x+.3,y+h*.55,0,.5,.4,5,'#adb5bd'); boks(x+.36,y+h*.6,5,.38,.3,5,'#ced4da');   // sementsekker
+  boks(x+b-.8,y+.55,0,.55,.4,4,'#a9794a'); boks(x+b-.76,y+.58,4,.47,.34,4,'#c0843f');
+  if(!natt) for(const [a,c,p] of [[.4,.55,1],[.68,.75,4]]){const [px,py]=P(x+b*a,y+h*c); const sl=Math.sin(t*7+p)*4; person(px,py,'#ff922b',0,p); ell(px,py-24,6,2.4,'#ffd43b'); rekt(px-4,py-28,8,4,'#ffd43b'); strek([[px+5,py-11],[px+11,py-16+sl]],'#6f4e37',1.6); rekt(px+9,py-19+sl,5,4,'#495057');}
+  // kran
+  const [kx,ky]=P(x+b-.2,y+.2); const sv=Math.sin(t*.5)*8;
+  strek([[kx,ky],[kx,ky-70]],'#fab005',3.500); strek([[kx+14,ky-70],[kx-44,ky-70]],'#fab005',3); rekt(kx+9,ky-73,8,7,'#495057'); strek([[kx-34+sv,ky-70],[kx-34+sv,ky-44]],'#495057',1); rekt(kx-40+sv,ky-44,12,7,'#c96f4a');
+  // sperringer foran
+  for(const [p,q] of [[[x,y+h],[x+b,y+h]],[[x+b,y],[x+b,y+h]]]){const L=Math.hypot(q[0]-p[0],q[1]-p[1]); for(let k=0;k<L*4;k++){const a=k/(L*4), c=Math.min(1,(k+1)/(L*4)); strek([P(p[0]+(q[0]-p[0])*a,p[1]+(q[1]-p[1])*a,8),P(p[0]+(q[0]-p[0])*c,p[1]+(q[1]-p[1])*c,8)],k%2?'#fff':'#fa5252',4);} for(let k=0;k<=L;k++) strek([P(p[0]+(q[0]-p[0])*k/L,p[1]+(q[1]-p[1])*k/L,0),P(p[0]+(q[0]-p[0])*k/L,p[1]+(q[1]-p[1])*k/L,9)],'#495057',1.6);}
+  const [sx,sy]=P(x+b/2,y+h/2,54); G.font='800 11px ui-rounded,sans-serif'; G.textAlign='center'; G.textBaseline='middle';
+  const tekst='Åpner om '+dager+(dager===1?' dag':' dager'), w=Math.max(G.measureText(it.navn).width,G.measureText(tekst).width)+16;
+  rekt(sx-w/2,sy-16,w,30,'#ffd43b'); G.strokeStyle='#212529'; G.lineWidth=1.5; G.strokeRect(sx-w/2,sy-16,w,30);
+  G.fillStyle='#212529'; G.fillText(it.navn,sx,sy-8); G.fillText(tekst,sx,sy+6);
+}
 function trappen(rulle,b,h,opp,topp){
   const langsJ=h>=b, L=Math.max(b,h), n=L*(rulle?7:5), d=L/n;
   const flis=(t,len,z,hh,c,inn=.14)=>langsJ?boks(inn,t,z,1-inn*2,len,hh,c):boks(t,inn,z,len,1-inn*2,hh,c);
@@ -513,13 +629,62 @@ function vekter(x,y,fase){
   person(x,y,'#1e2a4a',fase,4);
   rekt(x-4,y-13,8,2,'#facc15'); ell(x,y-23,5,2,'#111827'); rekt(x-3.6,y-26,7.2,3.4,'#111827'); sirk(x,y-24.3,1,'#facc15');
 }
-function robot(x,y,fase,vasking){
-  const s=vasking?Math.sin(vasking*30)*2:0, X=x+s;
-  ell(X,y,11,5,'#00000030'); ell(X,y-3,10,5.5,'#6b7280'); ell(X,y-7,10,5.5,'#e5e7eb');
-  ell(X,y-9,6,3.2,'#1f2937'); sirk(X-2,y-9.2,1.2,'#22d3ee'); sirk(X+2,y-9.2,1.2,'#22d3ee');
-  strek([[X+5,y-11],[X+7,y-17]],'#6b7280',1.2); sirk(X+7,y-18,1.8,vasking?'#22c55e':'#f97316');
-  for(const d of [-9,9]) ell(X+d,y-1,3.5,1.6,'#4cc9f0');
+function robot(x,y,fase,vasking,niv=1){
+  const s=vasking?Math.sin(vasking*30)*2:0, X=x+s, k=1+(niv-1)*.12, lys=['#e5e7eb','#bde0fe','#ffe08a'][niv-1];
+  G.save(); G.translate(X,y); G.scale(k,k);
+  ell(0,0,11,5,'#00000030'); ell(0,-3,10,5.5,'#6b7280'); ell(0,-7,10,5.5,lys);
+  ell(0,-9,6,3.2,'#1f2937'); sirk(-2,-9.2,1.2,'#22d3ee'); sirk(2,-9.2,1.2,'#22d3ee');
+  strek([[5,-11],[7,-17]],'#6b7280',1.2); sirk(7,-18,1.8,vasking?'#22c55e':'#f97316');
+  for(const d of [-9,9]) ell(d,-1,3.5,1.6,['#4cc9f0','#4361ee','#f4a100'][niv-1]);
+  for(let i=0;i<niv;i++) sirk(-3+i*3,-4.6,.9,'#ffd23f');
+  G.restore();
 }
+function klovn(x,y,fase,t){
+  person(x,y,'#ff4d8d',fase,2);
+  for(const [a,c] of [[-6.4,'#ff9f1c'],[6.4,'#ff9f1c'],[-4.6,'#2ec4b6'],[4.6,'#2ec4b6']]) sirk(x+a,y-22+Math.abs(a)*.3,2.8,c);
+  sirk(x,y-17.4,1.7,'#e5171f');
+  form([[x-4,y-24.5],[x+4,y-24.5],[x,y-35]],'#4361ee'); sirk(x,y-35,2,'#ffd23f'); sirk(x-.8,y-28,1,'#ffd23f');
+  for(const [d,c] of [[-1,'#ffd23f'],[1,'#2ec4b6']]) ell(x+d*3.6,y-1.4,3.4,1.7,'#e5171f');
+  for(const [a,b] of [[0,-11.6],[0,-8]]) sirk(x+a,y+b,1.2,'#ffd23f');
+  const sv=Math.sin(t*2)*2;
+  for(const [dx,h,c] of [[11,34,'#e5171f'],[15,40,'#4cc9f0'],[18,31,'#ffd23f']]){strek([[x+7,y-8],[x+dx+sv,y-h+5]],'#666',.5); ell(x+dx+sv,y-h,3.6,4.4,c);}
+}
+function dyrepasser(x,y,fase){
+  person(x,y,'#2f9e44',fase,4);
+  strek([[x+6,y-7],[x+12,y-20]],'#8b5a2b',1.6); ell(x+13.5,y-23,4.6,3.6,'#ffffff66'); G.strokeStyle='#444'; G.lineWidth=1; G.beginPath(); G.ellipse(x+13.5,y-23,4.6,3.6,0,0,7); G.stroke();
+  ell(x,y-24,7,2.2,'#7a5c2e'); rekt(x-3.8,y-28,7.6,4,'#7a5c2e');
+}
+function bekjemper(x,y,fase){
+  person(x,y,'#7048e8',fase,4);
+  rekt(x-9,y-14,4,8,'#adb5bd'); strek([[x-7,y-14],[x+6,y-13],[x+11,y-9]],'#495057',1.1); sirk(x+12,y-8,1.4,'#b2f2bb'); sirk(x+15,y-7,1,'#b2f2bb');
+  ell(x,y-24,5.6,2.2,'#343a40'); rekt(x-3.6,y-27,7.2,3,'#343a40');
+}
+function rommling(type,x,y,fase,t){
+  if(type==='rotte'){
+    const v=Math.sin(fase)*.8; ell(x,y,6,2.4,'#00000030'); ell(x,y-3,5,2.9,'#6c6660'); sirk(x+4.6,y-4,2.4,'#6c6660'); sirk(x+4,y-6.4,1.3,'#d9a0a0'); sirk(x+5.8,y-4.4,.55,'#111'); sirk(x+7,y-3.4,.7,'#e08a8a');
+    strek([[x-4.6,y-2.6],[x-8,y-3+v],[x-11,y-1.6-v]],'#d9a0a0',1); return;
+  }
+  if(type==='fugl'){
+    const h=16+Math.sin(t*5)*3, v=Math.sin(t*16)*3.6; ell(x,y,4,1.8,'#00000025');
+    ell(x,y-h,4,3.2,'#2fb4e8'); sirk(x+3,y-h-2.4,2.4,'#ffd23f'); sirk(x+3.8,y-h-2.8,.55,'#111'); form([[x+5,y-h-2.4],[x+8,y-h-1.6],[x+5,y-h-.8]],'#f77f00');
+    form([[x-1,y-h-1],[x-6,y-h-3-v],[x+1.6,y-h-1.4]],'#1d7fb0'); form([[x-3.4,y-h],[x-8.6,y-h+2],[x-3,y-h+2]],'#1d7fb0'); return;
+  }
+  const hopp=Math.abs(Math.sin(fase*.5))*(type==='kanin'?5:1.6);
+  ell(x,y,6,2.6,'#00000028'); VARE[type](x,y-hopp,type==='katt'?'#e8a15c':undefined);
+}
+// søppelanlegget utenfor: dunker (1), container (2) eller komprimator (3), med sekker når det flyter over
+function soppelplass(t,niv,fyll,over,tommer,klokke){
+  const cx=t.x+t.b/2, cy=t.y+t.h/2; poly(flate(t.x,t.y,t.b,t.h),'#b9bdc4','#8d929b',1);
+  if(niv===1) for(const [a,c] of [[-.55,'#2b8a3e'],[0,'#1c7ed6'],[.55,'#495057']]){const i=cx+a-.2, j=cy-.3; boks(i,j,0,.4,.5,14,c); boks(i-.02,j-.02,14,.44,.54,3,tone(c,1.3));}
+  if(niv===2){boks(cx-.85,cy-.5,2,1.7,1,18,'#2b8a3e'); boks(cx-.88,cy-.53,20,1.76,1.06,2,'#1f6b30'); for(const [a,b] of [[-.7,.5],[.7,.5]]) prikk(cx+a,cy+b,2,3,'#222');}
+  if(niv===3){boks(cx-.9,cy-.55,0,1.8,1.1,24,'#f08c00'); boks(cx-.9,cy-.55,24,1.8,1.1,4,'#d9730d'); boks(cx-.5,cy+.45,6,.6,.12,11,'#343a40'); prikk(cx+.5,cy+.56,16,2.2,fyll<.7?'#40c057':fyll<1?'#fab005':'#fa5252'); prikk(cx+.66,cy+.56,16,1.4,'#fff');}
+  if(niv&&fyll>.5) for(let k=0;k<(fyll>.85?4:2);k++) sekk(cx-.5+k*.32,cy-.1+(k%2)*.2,niv===1?17:niv===2?23:29,k);
+  const antall=Math.min(18,Math.ceil(over/4));
+  for(let k=0;k<antall;k++) sekk(t.x+.2+(k%6)*.36+(k%2)*.07,t.y+t.h-.25+Math.floor(k/6)*.34,0,k);
+  if(antall>5) for(let k=0;k<5;k++) prikk(cx-.7+k*.37,cy+.8,20+Math.sin(klokke*4+k*2)*5,1,'#333');   // fluer
+  if(tommer){const g=Math.sin(klokke*.8), [x,y]=P(t.x+t.b+.25,cy+g*.8); person(x,y,'#fd7e14',klokke*7,4); ell(x,y-24,5,2,'#ffd43b'); rekt(x-3.6,y-27,7.2,3,'#ffd43b'); const [a,b]=[x+8,y-6]; ell(a,b,3.6,4,'#2b2d33'); strek([[a,b-4],[a,b-6]],'#2b2d33',1.6);}
+}
+function sekk(i,j,z,n){const [x,y]=P(i,j,z), c=['#2b2d33','#1f4d2b','#2b2d33','#4a4e57'][n%4]; ell(x,y-4,5,4.8,c); form([[x-1.8,y-8],[x,y-10.6],[x+1.8,y-8]],c); strek([[x-1.6,y-8.4],[x+1.6,y-8.4]],'#f1c40f',.8); sirk(x-1.8,y-5.4,1,'#ffffff30');}
 function barnevogn(x,y){
   ell(x,y,7,2.6,'#00000025'); for(const d of [-3.5,3.5]){sirk(x+d,y-2,2.2,'#222'); sirk(x+d,y-2,.8,'#aaa');}
   form([[x-5,y-9],[x+5,y-9],[x+4,y-4],[x-4,y-4]],'#4a90d9'); G.fillStyle='#2f6fb8'; G.beginPath(); G.arc(x-1,y-9,4.5,Math.PI,0); G.fill(); sirk(x+2.5,y-10,2,'#ffd9b5'); strek([[x+5,y-9],[x+8,y-13]],'#555',1.2);

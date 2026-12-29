@@ -3,12 +3,34 @@
 const START_W=10, START_H=12, GANG_PRIS=100;
 function newState(){
   const g={}; for(let y=START_H-4;y<START_H;y++) g['0,5,'+y]=1;
-  return {v:1,navn:'',senter:'',kode:'',minkode:'',penger:20000,poeng:0,score:70,w:START_W,h:START_H,etg:1,gang:g,hus:[],sol:{},renhold:0,robot:0,nisse:0,ute:{},vaktm:0,vekter:0,t:0};
+  return {v:2,tid:10,park:{},vinko:0,slipp:0,klovn:0,dyrepasser:0,skadedyr:0,tommer:0,sop:0,robotNiv:1,navn:'',senter:'',kode:'',minkode:'',penger:20000,poeng:0,score:70,w:START_W,h:START_H,etg:1,gang:g,hus:[],sol:{},renhold:0,robot:0,nisse:0,ute:{},vaktm:0,vekter:0,t:0};
 }
 const inngang = s => [5, s.h-1];
 const key=(x,y,f=0)=>f+','+x+','+y;
 const nivaa = p => { let l=1; while(p>=kravFor(l+1)) l++; return l; };
-const kravFor = l => 25*(l-1)*l;                 // 0, 50, 150, 300, 500 …
+const kravFor = l => 40*(l-1)*l;                 // 0, 80, 240, 480, 800 …
+// Eldre lagrede spill beholder nivået sitt når kravene blir strengere
+function oppdater(s){
+  if((s.v||1)<2){
+    const gml=l=>25*(l-1)*l, p=s.poeng||0; let l=1; while(p>=gml(l+1)) l++;
+    s.poeng=Math.round(kravFor(l)+(p-gml(l))/(gml(l+1)-gml(l))*(kravFor(l+1)-kravFor(l))); s.v=2;
+  }
+  return s;
+}
+// ---------- fasiliteter og standard ----------
+const WC_KAP={1:12,2:22,3:60};                       // så mange kunder klarer ett toalett uten kø
+const wcPerEtg = s => s.w>=14?2:1;                   // stor grunnflate krever to per etasje
+const wcMangler = (s,list,niv=1) => [...Array(s.etg||1).keys()].filter(f=>list.filter(u=>u.id==='wc'&&(u.f||0)===f&&u.niv>=niv).length<wcPerEtg(s));
+const sopKap = s => AVFALL.kap[(s.ute||{}).avfall||0];
+// Standard 1–3 avgjør hvilke butikker som vil flytte inn
+function standard(s){
+  const avfall=(s.ute||{}).avfall||0, info=s.hus.some(u=>u.id==='info'&&u.niv>=2);
+  if(!wcMangler(s,s.hus,3).length&&avfall>=3&&info) return 3;
+  if(!wcMangler(s,s.hus,2).length&&avfall>=2) return 2;
+  return 1;
+}
+const kravStandard = it => !BUTIKKCAT.includes(it.cat)?1 : it.pris>=40000?3 : it.pris>=20000?2 : 1;
+const STANDARD_TEKST={2:'toaletter og søppelanlegg på nivå 2 i alle etasjer',3:'toaletter og søppelanlegg på nivå 3, og infostand på minst nivå 2'};
 const dims = (it,r) => r ? [it.h,it.b] : [it.b,it.h];
 const erVei = id => ITEM[id].cat==='vei';
 // trapp/heis står i to etasjer: u.f (nederst) og u.f+1
@@ -66,19 +88,30 @@ function dor(s,n,u){
 // trapp/heis virker når den er nåbar nede og har gang inntil seg oppe
 const virker=(s,n,u)=>inntil(s,u,u.f||0).some(k=>n.dist[k]!==undefined)&&inntil(s,u,(u.f||0)+1).length>0;
 function vei(n,mal){const p=[mal]; while(n.fra[p[0]]) p.unshift(n.fra[p[0]]); return p.map(k=>{const [f,x,y]=k.split(',').map(Number); return [x,y,f];});}
-const aapne = (s,n) => s.hus.filter(u=>!['pynt','vei'].includes(ITEM[u.id].cat)&&!u.feil&&dor(s,n,u)!==null);
+const aapne = (s,n) => s.hus.filter(u=>!u.apner&&!['pynt','vei'].includes(ITEM[u.id].cat)&&!u.feil&&dor(s,n,u)!==null);
 const kapasitet = list => list.filter(erButikk).reduce((a,u)=>a+3+u.niv,0);
 // Fornøydhet for én kunde. Returnerer score og klager.
 function vurder(s,list,besokt,avstand,folk){
-  const butikker=list.filter(erButikk), wc=list.filter(u=>u.id==='wc').length;
+  const butikker=list.filter(erButikk), wc=list.filter(u=>u.id==='wc'), niva_=nivaa(s.poeng);
   const pynt=s.hus.filter(u=>ITEM[u.id].cat==='pynt'), benker=pynt.filter(u=>u.id==='benk').length;
   const cats=new Set(butikker.map(u=>ITEM[u.id].cat));
   const behov=Math.min(6,1+Math.floor(nivaa(s.poeng)/2));   // kravene øker med nivået
   const klager=[]; let p=60;
   p+=Math.min(cats.size,behov)/behov*25;
   if(cats.size<behov) klager.push('Jeg savner flere typer butikker');
-  const wcBehov=Math.max(1,Math.ceil(butikker.length/5));
-  if(wc<wcBehov){p-=wc?12:30; klager.push(wc?'Det er kø på toalettet':'Det finnes ikke toalett!');} else p+=8;
+  const mangler=wcMangler(s,list);
+  if(!wc.length){p-=30; klager.push('Det finnes ikke toalett!');}
+  else{
+    if(mangler.length){p-=Math.min(24,12*mangler.length); klager.push((wcPerEtg(s)>1?'For få toaletter':'Det mangler toalett')+' i '+(mangler[0]+1)+'. etasje');}
+    if(folk>wc.reduce((a,u)=>a+WC_KAP[u.niv],0)){p-=12; klager.push('Det er kø på toalettet');}
+    else if(!mangler.length) p+=8+(Math.min(...wc.map(u=>u.niv))-1)*5;
+  }
+  const over=(s.sop||0)-sopKap(s);
+  if(niva_>=2&&over>0){p-=Math.min(25,5+over/3); klager.unshift('Søppelet flyter utenfor!');}
+  if((s.etg||1)>1&&((s.ute||{}).avfall||0)<s.etg){p-=6; klager.push('Søppelanlegget er for lite for '+s.etg+' etasjer');}
+  p+=Math.min(5,pynt.filter(u=>u.id==='benk').reduce((a,u)=>a+u.niv-1,0));
+  if(list.some(u=>ITEM[u.id].cat==='auto')) p+=3; else if(butikker.length>3){p-=3; klager.push('Jeg er tørst! Sett opp en brusautomat');}
+  if(s.klovn) p+=Math.min(6,s.klovn*3);
   if(folk>kapasitet(list)){p-=15; klager.push('Det er altfor trangt her');}
   p+=Math.min(10,pynt.length*2);
   if(butikker.length>2&&!benker){p-=5; klager.push('Jeg savner en benk å sitte på');}
@@ -93,7 +126,9 @@ function vurder(s,list,besokt,avstand,folk){
   p+=besokt.reduce((a,u)=>a+(u.niv-1)*4,0);
   return {score:Math.max(1,Math.min(100,Math.round(p))),klager};
 }
-const oppgrPris = u => Math.round(ITEM[u.id].pris*(u.niv===1?0.8:1.6));
+const OPPGR={wc:[4000,12000],info:[4000,9000],stell:[3500,8000],bonn:[4000,9000],benk:[900,2500]};
+const kanOppgr = u => !!OPPGR[u.id]||(erButikk(u));
+const oppgrPris = u => OPPGR[u.id]?OPPGR[u.id][u.niv-1]:Math.round(ITEM[u.id].pris*(u.niv===1?0.8:1.6));
 const salg = u => Math.round(ITEM[u.id].inn*(1+0.5*(u.niv-1)));
 const tomtPris = s => 8000*(1+(s.w-START_W)/2)**2;
 const ETG={2:{pris:12000,lvl:2},3:{pris:35000,lvl:6}}, MAKS_ETG=3;
@@ -102,8 +137,13 @@ const STAB={renhold:{navn:'Renholdere',en:'renholder',ikon:'🧹',pris:1500,lonn
   robot:{navn:'Vaskeroboter',en:'vaskerobot',ikon:'🤖',pris:9000,lonn:25,maks:4,lvl:3,kjop:true},
   vaktm:{navn:'Vaktmestere',en:'vaktmester',ikon:'🔧',pris:2000,lonn:150,maks:3},
   vekter:{navn:'Vektere',en:'vekter',ikon:'👮',pris:2500,lonn:150,maks:3},
-  nisse:{navn:'Julenisse',en:'julenisse',ikon:'🎅',pris:4000,lonn:100,maks:1,lvl:2}};
+  nisse:{navn:'Julenisse',en:'julenisse',ikon:'🎅',pris:4000,lonn:100,maks:1,lvl:2},
+  klovn:{navn:'Senterklovner',en:'senterklovn',ikon:'🤡',pris:3000,lonn:100,maks:2,lvl:2},
+  tommer:{navn:'Søppeltømmere',en:'søppeltømmer',ikon:'🚛',pris:1800,lonn:100,maks:3},
+  dyrepasser:{navn:'Dyrepassere',en:'dyrepasser',ikon:'🥅',pris:2500,lonn:120,maks:2,lvl:2},
+  skadedyr:{navn:'Skadedyrbekjempere',en:'skadedyrbekjemper',ikon:'🪤',pris:2500,lonn:120,maks:2,lvl:3}};
+const ROBOT_PRIS=[8000,20000];
 const UHELL_NIVAA=2, REPARER_PRIS=600, MAKS_FEIL=3;
-const kanRyke = u => !['pynt'].includes(ITEM[u.id].cat)&&u.id!=='trapp';
+const kanRyke = u => !u.apner&&!['pynt'].includes(ITEM[u.id].cat)&&u.id!=='trapp';
 const ANSETT_PRIS=1500, LONN_MIN=100, MAKS_RENHOLD=5, MAKS_SOL=40;
-if(typeof module!=='undefined') module.exports={newState,kanPlassere,nett,dor,vei,vurder,nivaa,kravFor,husAt,aapne,key,inngang,virker};
+if(typeof module!=='undefined') module.exports={newState,oppdater,standard,kanPlassere,nett,dor,vei,vurder,nivaa,kravFor,husAt,aapne,key,inngang,virker};
