@@ -106,3 +106,9 @@ nav{gap:2px;padding-left:3px;padding-right:3px}nav svg{width:30px;height:30px}na
 #stjerner{position:absolute;right:8px;top:4px;background:none;border:0;padding:2px 2px;display:flex;gap:1px;pointer-events:auto}
 #stjerner i{font-style:normal;font-size:19px;line-height:1;color:#d3d8e2;text-shadow:0 1px 0 #0002}
 #stjerner i.paa{color:#ffb703;-webkit-text-stroke:.6px #d98e00}
+
+.panel.krav{text-align:left;border-left:6px solid #fa5252}
+.panel.krav.ok{border-left-color:#40c057;opacity:.75}
+.panel.krav p{margin:4px 0}
+.panel.krav .knapp{margin-top:6px}
+#stjerner{padding:6px 6px 10px 12px;right:4px;top:0}

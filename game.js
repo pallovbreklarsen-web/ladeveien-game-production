@@ -713,6 +713,58 @@ function bilde(id){
   c.getContext('2d').drawImage(s.c,x0,y0,bw,bh,(300-bw*k)/2,(220-bh*k)/2,bw*k,bh*k);
   url=c.toDataURL(); bilder.set(id,url); spriter.delete([id,0,1,'S',0].join()); return url;
 }
+// sjekkliste som viser hva som mangler for neste stjerne
+function standardKrav(mal){
+  const krav=[], lvl=nivaa(mine.poeng), etg=mine.etg||1;
+  const gaaTil=u=>()=>{lukk(); nullstill(); visEtasje(u.f||0); const [b,h]=dims(ITEM[u.id],u.r); [cam.x,cam.y]=iso(...snuPunkt(u.x+b/2,u.y+h/2)); cam.z=1.3; velgHus(u);};
+  const tilMeny=c=>()=>{butikkliste('fasil'); fane=c; butikkliste(); $('arktittel').textContent='Fasiliteter'; $('ark').scrollTop=0;};
+  const prisOpp=(id,fra)=>OPPGR[id].slice(fra-1,mal-1).reduce((a,p)=>a+p,0);
+  for(let f=0;f<etg;f++){
+    const her=mine.hus.filter(u=>u.id==='wc'&&(u.f||0)===f), ok=her.filter(u=>u.niv>=mal).length, trengs=wcPerEtg(mine), mangler=trengs-ok;
+    const navn='Toalett nivå '+mal+(etg>1?' i '+(f+1)+'. etasje':'')+(trengs>1?' ('+Math.min(ok,trengs)+' av '+trengs+')':'');
+    if(mangler<=0){krav.push({ok:true,navn}); continue;}
+    const lave=her.filter(u=>u.niv<mal).sort((a,b)=>b.niv-a.niv).slice(0,mangler), nye=mangler-lave.length;
+    const pris=lave.reduce((a,u)=>a+prisOpp('wc',u.niv),0)+nye*(ITEM.wc.pris+prisOpp('wc',1));
+    const tekst=[lave.length?'Trykk på '+(lave.length>1?'toalettene':'toalettet')+' og oppgrader til nivå '+mal+'.':'', nye?'Bygg '+nye+(nye>1?' nye toaletter':' nytt toalett')+(etg>1?' i '+(f+1)+'. etasje':'')+' og oppgrader til nivå '+mal+'.':''].join(' ').trim();
+    krav.push({ok:false,navn,tekst,pris,knapp:lave.length?['Vis toalettet',gaaTil(lave[0])]:['Bygg toalett',()=>{visEtasje(f); tilMeny('wc')();}]});
+  }
+  const av=(mine.ute||{}).avfall||0;
+  if(av>=mal) krav.push({ok:true,navn:'Søppelanlegg nivå '+mal});
+  else{
+    const trengLvl=AVFALL.lvl[mal-1];
+    krav.push({ok:false,navn:'Søppelanlegg nivå '+mal+' ('+AVFALL.navn[mal-1].toLowerCase()+')',pris:AVFALL.pris.slice(av,mal).reduce((a,p)=>a+p,0),
+      tekst:(av?'Du har nivå '+av+'. Oppgrader':'Bygg')+' under Fasilitet → Søppel.'+(lvl<trengLvl?' 🔒 Krever spillernivå '+trengLvl+' (du er på '+lvl+').':''),knapp:['Gå til søppel',tilMeny('avfall')]});
+  }
+  if(mal===3){
+    const info=mine.hus.filter(u=>u.id==='info').sort((a,b)=>b.niv-a.niv)[0];
+    if(info&&info.niv>=2) krav.push({ok:true,navn:'Infostand nivå 2'});
+    else krav.push({ok:false,navn:'Infostand på minst nivå 2',pris:(info?0:ITEM.info.pris)+OPPGR.info[0],
+      tekst:info?'Trykk på infostanden og oppgrader den.':'Bygg en infostand under Fasilitet, og oppgrader den til nivå 2.',knapp:info?['Vis infostanden',gaaTil(info)]:['Bygg infostand',tilMeny('wc')]});
+  }
+  return krav;
+}
+function visStandard(){
+  const s=standard(S), stj=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+  if(besoker){toast(S.navn+' har '+s+' av 3 stjerner.'); return;}
+  nullstill();
+  const topp=el('div',undefined,'panel standard'), noder=[topp];
+  topp.append(el('h3','Du har '+stj(s)));
+  if(s>=3){
+    topp.append(el('p','Høyeste standard! Alle butikker kan flytte inn.'),el('p','Husk toalett på nivå 3 i nye etasjer, og ved stor grunnflate, ellers mister du en stjerne.'));
+  }else{
+    const krav=standardKrav(s+1), igjen=krav.filter(k=>!k.ok), sum=igjen.reduce((a,k)=>a+k.pris,0);
+    topp.append(el('p','For '+stj(s+1)+' mangler du '+igjen.length+(igjen.length>1?' ting':' ting')+', til sammen ca. '+tall(sum)+' kr.'));
+    for(const k of krav){
+      const rad=el('div',undefined,'panel krav'+(k.ok?' ok':''));
+      rad.append(el('b',(k.ok?'✅ ':'❌ ')+k.navn));
+      if(!k.ok){rad.append(el('p',k.tekst),el('small',tall(k.pris)+' kr'+(k.pris>mine.penger?' (du har '+tall(mine.penger)+' kr)':''))); const b=el('button',k.knapp[0],'knapp gronn'); b.onclick=k.knapp[1]; rad.append(b);}
+      noder.push(rad);
+    }
+    const nye=ITEMS.filter(i=>kravStandard(i)===s+1).sort((a,b)=>a.lvl-b.lvl||a.pris-b.pris);
+    const p=el('div',undefined,'panel'); p.append(el('h3','Dette åpner '+stj(s+1)),el('p',nye.map(i=>i.navn+(i.lvl>nivaa(mine.poeng)?' (nivå '+i.lvl+')':'')).join(', ')+'.')); noder.push(p);
+  }
+  ark('Senterets standard',noder); $('ark').scrollTop=0;
+}
 let fane='alle', arkType='butikk';
 const GRUPPER={butikk:[['alle','Alle'],...BUTIKKCAT.map(c=>[c,CATS[c]])],
   fasil:[['alle','Alle'],['wc',CATS.wc],['park','Parkering'],['avfall','Søppel'],['auto',CATS.auto],['pynt',CATS.pynt],['vei',CATS.vei],['helse',CATS.helse],['ute',CATS.ute]]};
@@ -732,6 +784,7 @@ function butikkliste(type=arkType){
   }
   const info=el('div',undefined,'panel standard');
   info.append(el('h3','Senterets standard '+'⭐'.repeat(std)),el('p',std<3?'For standard '+(std+1)+' trengs '+STANDARD_TEKST[std+1]+'. Da kan flere eksklusive butikker flytte inn.':'Høyeste standard. Alle butikker kan flytte inn.'));
+  if(std<3){const b=el('button','Se hva som mangler','knapp gronn'); b.onclick=visStandard; info.append(b);}
   topp.push(info);
   if(type==='fasil'){
     if(fane==='alle'||fane==='park') nett_.append(...parkKort());
@@ -910,7 +963,7 @@ setInterval(lagreSky,15000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){skrivLokalt(); lagreSky();}});
 visPort(!godkjent);
 $('porttips').hidden=!(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone);
-$('stjerner').onclick=()=>{const s=standard(S); toast(s<3?'Standard '+s+' av 3. For '+(s+1)+' stjerner trengs '+STANDARD_TEKST[s+1]+'.':'⭐⭐⭐ Høyeste standard!');};
+$('stjerner').onclick=visStandard;
 addEventListener('load',kobleSky);
 if(!mine.t) setTimeout(()=>toast('Bygg en Narvesen ved gangen for å få de første kundene!'),600);
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
