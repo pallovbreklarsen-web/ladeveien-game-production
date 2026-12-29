@@ -1,11 +1,13 @@
 'use strict';
 // Butikker: b,h = ruter; pris i kr; lvl = nivå som låser opp; inn = salg per kunde
-const CATS = {mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', nisje:'Nisjebutikker', wc:'Fasiliteter', helse:'Helse', ute:'Utendørs', vei:'Trapper og heis', auto:'Automater', pynt:'Pynt og trivsel'};
+const CATS = {mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', nisje:'Nisjebutikker', moro:'Underholdning', wc:'Fasiliteter', helse:'Helse', ute:'Utendørs', vei:'Trapper og heis', auto:'Automater', pynt:'Pynt og trivsel'};
 const ITEMS = [
  ['wc','Toalett','wc',2,1,1500,1,0,'#8aa4b8','🚻'],
  ['trapp','Trapp','vei',1,2,1000,2,0,'#a7682f','🪜'],
  ['rulletrapp','Rulletrapp','vei',1,3,8000,4,0,'#4a5568','↗️'],
  ['heis','Heis','vei',1,1,15000,6,0,'#2a9d8f','🛗'],
+ ['stang','Brannstang ned','vei',1,1,6000,3,0,'#c92a2a','🚒'],
+ ['sklie','Sklie ned','vei',1,3,12000,4,0,'#7048e8','🛝'],
  ['info','Infostand','wc',2,1,2500,2,0,'#2563eb','ℹ️'],
  ['stell','Stellerom','wc',2,1,3000,2,0,'#d9739f','🍼'],
  ['bonn','Bønnerom','wc',2,2,4000,3,0,'#5b7fa6','🕊️'],
@@ -86,22 +88,31 @@ const ITEMS = [
  ['gutta','Gutta på Haugen','nisje',3,2,9500,2,240,'#2f5d3a','🧀'],
  ['foto','Fotobutikken','nisje',2,2,14000,3,330,'#1f2d3d','📷'],
  ['vinkjeller','Vinkjelleren til Anders','nisje',3,2,28000,4,620,'#4a0e1c','🍷'],
+ ['spillhall','Spillhall','moro',3,2,16000,4,320,'#6741d9','🕹️'],
+ ['karaoke','Karaokebar','moro',3,2,22000,5,390,'#c2255c','🎤'],
+ ['bowling','Bowlinghall','moro',4,3,32000,6,520,'#1864ab','🎳'],
+ ['kino','Kino','moro',4,3,38000,8,700,'#a51111','🎬'],
+ ['casino','Casino','moro',4,3,70000,11,1150,'#0b6b3a','🎰'],
  ['ikea','IKEA','hjem',5,4,90000,12,1500,'#0058a3','🔩']
 ].map(a=>({id:a[0],navn:a[1],cat:a[2],b:a[3],h:a[4],pris:a[5],lvl:a[6],inn:a[7],farge:a[8],ikon:a[9]}));
 // det som bygges utenfor senteret (fast plass, ett av hver)
 const UTE={buss:{navn:'Bussholdeplass',ikon:'🚌',pris:8000,lvl:2,tekst:'25 % flere kunder'},
   lek:{navn:'Lekeplass',ikon:'🛝',pris:6000,lvl:2,tekst:'Gladere kunder',
     niva:[{pris:12000,lvl:4,tekst:'Klatretårn og sandkasse'},{pris:25000,lvl:6,tekst:'Karusell og trampoline'}]},
-  tog:{navn:'Togstasjon',ikon:'🚆',pris:40000,lvl:5,tekst:'40 % flere kunder'}};
-// oppdiktede superstjerner
-const STJERNER=['Luna Star','Jay Nova','Ruby Skye','Max Diamond','Aria Blaze','Leo Sterling'];
+  tog:{navn:'Togstasjon',ikon:'🚆',pris:40000,lvl:5,tekst:'40 % flere kunder'},
+  tivoli:{navn:'Fornøyelsespark',ikon:'🎡',pris:30000,lvl:5,tekst:'Karusell og boder · flere kunder',
+    niva:[{pris:55000,lvl:7,tekst:'Pariserhjul'},{pris:90000,lvl:10,tekst:'Berg-og-dal-bane'}]},
+  bad:{navn:'Badeland',ikon:'🏊',pris:35000,lvl:5,tekst:'Basseng og sklie · flere kunder',
+    niva:[{pris:60000,lvl:8,tekst:'Høyere og svingete sklie'},{pris:95000,lvl:11,tekst:'Monstertårn med tre sklier'}]}};
+// kjendisene kommer på rundgang i denne rekkefølgen
+const STJERNER=['Michael Jackson','Haaland','Elvis','Taylor Swift','Freddie Mercury','Messi','Billie Eilish','Elton John','Einstein','Marilyn Monroe'];
 const ITEM = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 const erButikk = u => !['wc','pynt','vei','auto'].includes(ITEM[u.id].cat);
 // det som ligger under «Butikk» i menyen (butikker og spisesteder), resten er fasiliteter
-const BUTIKKCAT=['nisje','mat','klar','blom','kafe','kiosk','tech','leker','pleie','sport','dyr','hjem'];
+const BUTIKKCAT=['nisje','moro','mat','klar','blom','kafe','kiosk','tech','leker','pleie','sport','dyr','hjem'];
 // døgnet: åpent 10–22, kundene kommer fra 09, natten går fortere
 const APNER=10, STENGER=22, TIME_SEK=20, NATT_SEK=8, BYGGETID=72;
 const PARK={plasser:14,vei:{pris:5000,lvl:2},etg:[{pris:15000,lvl:2},{pris:25000,lvl:4},{pris:40000,lvl:6}],
-  system:[{navn:'Bom og ledig-skilt',pris:12000,lvl:3},{navn:'Helautomatisk parkering',pris:28000,lvl:6}],vask:{pris:14000,lvl:4,inn:150}};
+  system:[{navn:'Bom og ledig-skilt',pris:12000,lvl:3},{navn:'Helautomatisk parkering',pris:28000,lvl:6}],vask:[{navn:'Børstevask',pris:14000,lvl:4,inn:150},{navn:'Børsteløs vaskehall',pris:30000,lvl:7,inn:260},{navn:'Luksus håndvask og polering',pris:60000,lvl:10,inn:450}]};
 // søppelanlegget bygges utenfor og oppgraderes i tre nivåer
 const AVFALL={navn:['Søppeldunker','Søppelcontainer','Komprimator'],pris:[3000,9000,22000],lvl:[1,3,5],kap:[10,35,80,160]};

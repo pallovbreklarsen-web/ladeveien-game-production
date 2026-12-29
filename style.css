@@ -112,3 +112,27 @@ nav{gap:2px;padding-left:3px;padding-right:3px}nav svg{width:30px;height:30px}na
 .panel.krav p{margin:4px 0}
 .panel.krav .knapp{margin-top:6px}
 #stjerner{padding:6px 6px 10px 12px;right:4px;top:0}
+
+.flis{position:relative}
+.flis i.har{position:absolute;top:6px;right:6px;z-index:1;background:#2f9e44;color:#fff;font:800 11px/1 system-ui,sans-serif;padding:5px 8px;border-radius:999px;border:2px solid #fff;box-shadow:0 2px 4px #0003;white-space:nowrap}
+.flis:not(.etasje) i.har{top:96px}
+.flis.ansatt{padding:0 8px 10px;text-align:center}
+.flis .portrett{position:relative;width:calc(100% + 16px)}
+.flis .portrett img{display:block}
+.flis .portrett i.antall{position:absolute;top:8px;right:8px;min-width:36px;height:36px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 6px;border-radius:999px;background:#2f9e44;color:#fff;border:3px solid #fff;box-shadow:0 2px 6px #0004;font:900 19px/1 system-ui,sans-serif}
+.flis .portrett i.antall.null{background:#adb5bd}
+.flis.ansatt.last .portrett img{filter:grayscale(1) opacity(.45)}
+.flis .prikker{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0 4px}
+.flis .prikker span{width:9px;height:9px;border-radius:50%;background:#dbe0ee}
+.flis .prikker span.pa{background:#2f9e44}
+.flis.ansatt em{font:700 11px/1.3 system-ui,sans-serif;font-style:normal;min-height:29px;margin-bottom:6px;display:flex;align-items:center}
+.flis.ansatt em.gronn{color:#2f7d3a}
+.flis.ansatt em.rod{color:#d62828}
+.flis.ansatt button{border:0;cursor:pointer;font-family:inherit;margin-top:auto}
+.flis.ansatt button.pris{margin-top:auto}
+.flis.ansatt button.siopp{margin-top:8px;background:#eef1f8;color:#5b6478;font-weight:800;font-size:12px;border-radius:999px;padding:6px 16px}
+.flis.ansatt button.oppg{margin-top:8px;background:#fff3bf;color:#7a5200;font-weight:800;font-size:12px;border-radius:999px;padding:6px 10px}
+.flis.ansatt button:disabled{opacity:.55;cursor:default}
+.flis.ansatt button.pris:disabled{opacity:1}
+.flis.ansatt button.pris:disabled{background:#c3c8d4;box-shadow:0 2px 0 #9aa1b1}
+.flis.ansatt:not(.last) button.pris{min-height:26px}

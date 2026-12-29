@@ -16,7 +16,7 @@ function stengesenteret(){
   if(savnet) gjenforent();
   // vinslipp: annenhver kveld legger folk seg i kø utenfor
   if(aapne(mine,nett(mine)).some(u=>u.id==='vinkjeller')&&dagen(mine)-(mine.slipp||0)>=2){
-    mine.slipp=dagen(mine); mine.vinko=6; toast('🍷 Nytt vinslipp i morgen! Folk legger seg i kø utenfor.');
+    mine.slipp=dagen(mine); mine.vinko=6; toast('🍷 Nytt vinslipp i morgen! Folk legger seg i kø foran vinkjelleren.');
   }else toast('🌙 Senteret stenger. Nå tar personalet nattskiftet.');
 }
 function slippInnVinko(){
@@ -50,17 +50,33 @@ function morke(){
   if(!etasje){const [ix,iy]=inngang(S); for(const d of [-.4,1.4]) lys(...P(...snuPunkt(ix+d,iy+1),22),34);}
   for(const u of S.hus) if(iEtg(u,etasje)&&!u.apner&&ITEM[u.id].cat!=='pynt'){const v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r); lys(...P(v.x+b/2,v.y+h/2,30),22);}
 }
-// folk som venter utenfor: morgenkø og vinslippkø med soveposer
+// morgenkøen står utenfor; sovekøen ligger bare inne i senteret, foran vinkjelleren
 function koUtenfor(){
-  if(etasje) return;
+  if(etasje||besoker) return;
   const [ix]=inngang(S), H=S.h;
-  if(!besoker) for(let i=0;i<Math.min(10,venter);i++) person(...P(...snuPunkt(ix-.3-i*.42,H+.22+(i%2)*.1)),'hsl('+(i*83)+' 60% 45%)',0,i*3+1);
-  for(let i=0;i<(S.vinko||0);i++){
-    const [x,y]=P(...snuPunkt(ix+1.7+i*.72,H+.45)), farge=['#c92a2a','#1864ab','#2b8a3e','#e8590c','#5f3dc4','#0b7285'][i%6];
-    ell(x,y,14,6,'#00000030'); ell(x,y-3,13,6,farge); ell(x-2,y-4.5,9,3.5,tone(farge,1.3));
-    sirk(x+9,y-7,4.6,'#ffd9b5'); ell(x+9,y-10,4.8,2.6,HAR[i%HAR.length]); strek([[x+7,y-7],[x+8.5,y-6.6]],'#333',.7); strek([[x+10,y-6.6],[x+11.5,y-7]],'#333',.7);
-    if(erNatt()){G.font='9px sans-serif'; G.textAlign='center'; G.fillStyle='#fff'; const s=(klokke*8+i*5)%14; G.fillText('z',x+12,y-12-s); G.fillText('Z',x+17,y-17-s);}
+  for(let i=0;i<Math.min(10,venter);i++) person(...P(...snuPunkt(ix-.3-i*.42,H+.22+(i%2)*.1)),'hsl('+(i*83)+' 60% 45%)',0,i*3+1);
+}
+// plassene i køen: gangrutene fra døren til vinkjelleren og bortover
+function vinkoPlasser(n){
+  const antall=S.vinko||0, u=antall&&S.hus.find(u=>u.id==='vinkjeller'&&(u.f||0)===etasje&&!u.apner);
+  if(!u) return [];
+  const d=dor(S,n,u); if(d===null) return [];
+  const [f,sx,sy]=d.split(',').map(Number), [b,h]=dims(ITEM[u.id],u.r);
+  const q=[[sx,sy,null]], sett=new Set([d]);
+  for(let i=0;i<q.length&&q.length<antall;i++){
+    const [x,y]=q[i];
+    for(const [a,c] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){
+      const k=key(a,c,f); if(S.gang[k]&&!sett.has(k)&&q.length<antall){sett.add(k); q.push([a,c,[x,y]]);}
+    }
   }
+  const perRute=Math.ceil(antall/q.length);
+  return [...Array(Math.min(antall,q.length*2))].map((_,i)=>{
+    const [x,y,fra]=q[Math.floor(i/perRute)]||q[q.length-1];
+    // hodet mot døren: mot forrige rute, ellers langs butikkveggen
+    let dx=fra?fra[0]-x:(y<u.y||y>=u.y+h?1:0), dy=fra?fra[1]-y:(dx?0:1);
+    const side=perRute>1?(i%2?.24:-.24):0;
+    return {x:x+.5-dy*side, y:y+.5+dx*side, dx, dy, i};
+  });
 }
 
 // ---------- parkering ----------
@@ -74,7 +90,7 @@ function bilKunde(k){ // kommer kunden med bil, og hvor lang tid tar det å park
   if(!k.bil) return;
   k.ventP=parkVirker(mine)?[8,4,1.5][park(mine).niv-1]+(bilerNa()>parkPlasser(mine)?15:0):14;
   k.ventP*=.7+Math.random()*.6;
-  if(parkVirker(mine)&&park(mine).vask&&Math.random()<.2) mine.penger+=PARK.vask.inn;
+  if(parkVirker(mine)&&park(mine).vask&&Math.random()<.2) mine.penger+=PARK.vask[park(mine).vask-1].inn;
 }
 function parkStraff(r,k){
   if(!k.bil) return;
@@ -95,10 +111,12 @@ function parkKort(){
   kort('🅿️',p.etg?'Parkeringshus: '+(e?(p.etg+1)+'. etasje':p.etg+' etasjer'):'Parkeringshus',e?PARK.plasser+' plasser til':'✅ '+parkPlasser(mine)+' plasser',e?e.pris:0,e?e.lvl:0,!e,n=>n.etg++);
   const s=PARK.system[p.niv-1];
   if(p.etg) kort('🚧',s?s.navn:'Helautomatisk parkering',s?'Raskere parkering':'✅ Høyeste nivå',s?s.pris:0,s?s.lvl:0,!s,n=>n.niv++);
-  if(p.etg) kort('🧽','Bilvask',p.vask?'✅ '+PARK.vask.inn+' kr per vask':'Tjen '+PARK.vask.inn+' kr på noen av bilene',PARK.vask.pris,PARK.vask.lvl,!!p.vask,n=>n.vask=1);
+  const v=PARK.vask[p.vask], naa=PARK.vask[p.vask-1];
+  if(p.etg) kort(['🧽','💦','✨'][Math.min(2,p.vask)],v?'Bilvask: '+v.navn:'Bilvask: '+naa.navn,v?'Nivå '+(p.vask+1)+' av 3 · '+v.inn+' kr per vask':'✅ Høyeste nivå · '+naa.inn+' kr per vask',v?v.pris:0,v?v.lvl:0,!v,n=>n.vask++);
   return ut;
 }
 const parkRekt=(s=S)=>[s.w+2.3,s.h-11.5,3.6,4.2];
+const vaskRekt=(s=S)=>[s.w+2.3,s.h-7,3.4,1.9];
 // Biler tegnes som ekte 3D-former: karosseri, førerhus med vinduer, hjul og lys.
 // (x,y) og retning (dx,dy) er i verdenskoordinater, z er høyden over bakken i piksler.
 const BILFARGER=['#e03131','#1c7ed6','#f59f00','#2f9e44','#f1f3f5','#343a40','#9c36b5','#12b5a5','#adb5bd','#c2255c'];
@@ -274,11 +292,53 @@ function parkeringshus(t,p,biler,klokke){
   const [bx,by]=P(t.x+t.b,t.y+t.h*.75,0), opp=Math.sin(klokke*1.5)>.3;
   rekt(bx-2,by-12,4,12,'#495057'); strek([[bx,by-11],[bx+(opp?8:22),by-(opp?30:6)]],'#fa5252',3); strek([[bx+(opp?4:11),by-(opp?20:8.5)],[bx+(opp?6:16),by-(opp?25:7.3)]],'#fff',3);
 }
-function bilvask(t,klokke){
-  poly(flate(t.x,t.y,t.b,t.h),'#74c0fc');
-  boks(t.x,t.y,0,t.b,.1,30,'#e7f5ff'); bil(S.w+4,S.h-6.6,'#e03131',1,0,0,2);
-  for(const d of [.2,.8]){const [x,y]=P(t.x+t.b*d,t.y+t.h*.75,4); const s=Math.sin(klokke*9+d*7)*2; ell(x+s,y-10,4.500,11,d<.5?'#ff6b6b':'#4dabf7'); ell(x-s,y-10,2,11,'#ffffff55');}
-  boks(t.x,t.y,30,t.b,t.h,4,'#1c7ed6');
-  for(let k=0;k<9;k++){const [x,y]=P(t.x+((k*.37)%1)*t.b,t.y+t.h,(klokke*14+k*9)%34); sirk(x,y,1.5+(k%3),'#ffffffbb');}
-  const [x,y]=P(t.x+t.b/2,t.y+t.h/2,46); G.font='13px sans-serif'; G.textAlign='center'; G.fillText('🧽',x,y);
+function bilvask(t,klokke,niv){
+  const [vx,vy,vb,vh]=vaskRekt(S), liggende=t.b>=t.h;   // vaskehallen følger rekken bilen står i
+  const Q=(l,w,z)=>liggende?P(t.x+l*t.b,t.y+w*t.h,z):P(t.x+w*t.b,t.y+l*t.h,z);
+  const flate_=(l0,l1,w0,w1,z,f,k)=>poly([Q(l0,w0,z),Q(l1,w0,z),Q(l1,w1,z),Q(l0,w1,z)],f,k,1);
+  const vegg_=(l0,l1,w,z0,z1,f,k)=>poly([Q(l0,w,z0),Q(l1,w,z0),Q(l1,w,z1),Q(l0,w,z1)],f,k,1);
+  const stolpe=(l,w,h,f)=>strek([Q(l,w,0),Q(l,w,h)],f,3);
+  const bilen=(farge,type)=>bil(vx+vb*.5,vy+vh*.5,farge,1,0,0,type);
+  const skiltet=(tekst,bg,fg,z)=>{const [x,y]=Q(.5,.5,z); G.font='800 9px ui-rounded,sans-serif'; G.textAlign='center'; G.textBaseline='middle'; const w=G.measureText(tekst).width+14; rekt(x-w/2,y-8,w,15,bg); G.strokeStyle=fg; G.lineWidth=1.2; G.strokeRect(x-w/2,y-8,w,15); G.fillStyle=fg; G.fillText(tekst,x,y);};
+  const gnist=(l,w,z,f)=>{if(Math.sin(klokke*5+f*2.1)<.2) return; const [x,y]=Q(l,w,z), r=3+Math.sin(klokke*9+f)*1.5; strek([[x-r,y],[x+r,y]],'#fff',1.2); strek([[x,y-r],[x,y+r]],'#fff',1.2);};
+  if(niv===1){ // børstevask: blå hall med roterende børster
+    flate_(0,1,0,1,0,'#8ecdf7','#ffffff');
+    for(let k=0;k<6;k++) flate_(.08+k*.15,.13+k*.15,.25,.75,0,'#5fa8d8');
+    for(const l of [.25,.75]) stolpe(l,.04,34,'#1864ab');
+    vegg_(.2,.8,.02,6,30,'#e7f5ffcc','#1c7ed6');
+    const børste=(l,w,c)=>{const s=Math.sin(klokke*11+w*9)*2.5; const [x,y]=Q(l,w,0); ell(x+s,y-17,6,15,c); for(let z=5;z<31;z+=5) strek([[x-6+s,y-z],[x+6+s,y-z+Math.sin(klokke*12+z)*3]],'#ffffffaa',1.2); ell(x,y-32,3,1.8,'#495057');};
+    børste(.42,.12,'#e8590c'); bilen('#2f9e44',0); børste(.6,.9,'#1c7ed6'); børste(.34,.9,'#e8590c');
+    for(const l of [.25,.75]) stolpe(l,.96,34,'#1864ab');
+    flate_(.2,.8,0,1,35,'#1c7ed6dd','#ffffff');
+    for(let k=0;k<14;k++){const [x,y]=Q(.25+((k*.37)%.5),(k*.61)%1,(klokke*16+k*9)%32); sirk(x,y,1.3+(k%3),'#ffffffcc');}
+    skiltet('🧽 BØRSTEVASK','#1c7ed6','#ffffff',52);
+  }else if(niv===2){ // børsteløs: blank maskin med dyser som går frem og tilbake
+    flate_(0,1,0,1,0,'#ced4da','#ffffff');
+    flate_(.05,.95,.18,.82,0,'#adb5bd'); for(let k=0;k<9;k++) flate_(.08+k*.1,.1+k*.1,.2,.8,0,'#6c757d');
+    for(const w of [.06,.94]) strek([Q(.04,w,2),Q(.96,w,2)],'#495057',2.5);
+    const l=.5+Math.sin(klokke*1.2)*.3;
+    strek([Q(l,.06,0),Q(l,.06,38)],'#495057',6);
+    bilen('#1c7ed6',2);
+    for(let k=0;k<6;k++){const w=.2+k*.12; for(let d=0;d<3;d++){const z=36-((klokke*40+d*8+k*3)%22); const [x,y]=Q(l+(d-1)*.05,w,z); strek([[x,y],[x-1,y+4]],'#4dabf7',1.3);}}
+    strek([Q(l,.94,0),Q(l,.94,38)],'#868e96',6);
+    strek([Q(l,.06,38),Q(l,.94,38)],'#dee2e6',8); strek([Q(l,.06,38),Q(l,.94,38)],'#12b886',2);
+    const [lx,ly]=Q(l,.94,43); sirk(lx,ly,2.6,Math.sin(klokke*6)>0?'#40c057':'#fab005');
+    for(let k=0;k<8;k++){const [x,y]=Q(l+((k*.13)%.2)-.1,(k*.29)%1,4+((klokke*7+k*5)%12)); sirk(x,y,2+(k%3),'#ffffff99');}
+    skiltet('💦 BERØRINGSFRI','#0c8599','#ffffff',60);
+  }else{ // luksus: håndvask og polering under gullkantet tak
+    flate_(0,1,0,1,0,'#2b2d42','#e9c46a'); flate_(.05,.95,.1,.9,0,'#3d405b','#e9c46a');
+    for(const [l,w] of [[.03,.04],[.97,.04]]){stolpe(l,w,40,'#c99a2e');}
+    vegg_(.03,.97,.02,4,38,'#1d1e2c','#e9c46a');
+    for(let k=0;k<5;k++){const [x,y]=Q(.14+k*.18,.03,24); rekt(x-3,y-6,6,9,['#4dabf7','#ffd43b','#ff8787','#69db7c','#e599f7'][k]); rekt(x-1.5,y-9,3,3,'#dee2e6');}
+    const arbeider=(l,w,p,klut)=>{const s=Math.sin(klokke*6+p)*3; const [x,y]=Q(l,w,0); person(x,y,'#f8f9fa',0,p); rekt(x-4,y-13,8,6,'#212529'); strek([[x+4,y-12],[x+9+s,y-10]],'#ffd9b5',2); ell(x+10+s,y-10,3,2.2,klut);};
+    arbeider(.3,.2,2,'#ffd43b'); arbeider(.72,.2,5,'#4dabf7');
+    bilen('#9c1c1c',2);
+    arbeider(.48,.92,8,'#ffd43b');
+    for(let k=0;k<6;k++) gnist(.33+k*.07,.35+(k%3)*.16,14+(k%2)*6,k);
+    const [mx,my]=Q(.12,.86,0); ell(mx,my-3,5,2.6,'#adb5bd'); rekt(mx-5,my-9,10,6,'#868e96'); ell(mx,my-9,5,2.6,'#e7f5ff');
+    for(const l of [.03,.97]) stolpe(l,.96,40,'#c99a2e');
+    strek([Q(.03,.04,40),Q(.97,.04,40),Q(.97,.96,40),Q(.03,.96,40),Q(.03,.04,40)],'#e9c46a',3);
+    for(let k=0;k<7;k++){const [x,y]=Q(.08+k*.14,.96,38); sirk(x,y,1.8,Math.sin(klokke*4+k)>0?'#fff3bf':'#e9c46a');}
+    skiltet('✨ LUKSUSVASK ✨','#1d1e2c','#ffd43b',56);
+  }
 }
