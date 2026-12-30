@@ -164,6 +164,10 @@ function tegnVei(W,H,plate){
     plate([W+6.17,H+1.25,.66,.1],'#ffffff');               // stopplinje ved utkjøringen
     for(const y of [H-5,H-1.5]){form([[W+7.25,y],[W+7.45,y+.35],[W+7.31,y+.35],[W+7.31,y+.8],[W+7.19,y+.8],[W+7.19,y+.35],[W+7.05,y+.35]],'#ffffffcc');}
   }
+  if(u.bensin||u.lading){ // asfaltert innkjøring til stasjonene
+    const topp=u.lading?H-12.4:H-6.2;
+    plate([W+8.5,topp,6,H-.8-topp],ASF); plate([W+10.6,H-.9,1.8,2.55],ASF);
+  }
   if(u.tog){plate([v0,H+4.9,v1-v0,.9],'#b9a58c'); for(let x=Math.ceil(v0);x<v1;x+=.45) plate([x,H+4.95,.14,.8],'#6b4f3a'); for(const y of [H+5.1,H+5.65]) plate([v0,y,v1-v0,.05],'#6b7280');}
 }
 function uteListe(V){
@@ -994,7 +998,7 @@ function løkke(nå){
     nesteKunde-=dt;
     if(nesteKunde<=0){
       const n=aapne(S,nett(S)).filter(erButikk).length;
-      const flere=1+((S.ute||{}).buss?.25:0)+((S.ute||{}).tog?.4:0)+((S.ute||{}).tivoli||0)*.1+((S.ute||{}).bad||0)*.1+(parkVirker()?.3:0);
+      const flere=1+((S.ute||{}).buss?.25:0)+((S.ute||{}).tog?.4:0)+((S.ute||{}).tivoli||0)*.1+((S.ute||{}).bad||0)*.1+(parkVirker()?.3:0)+(((S.ute||{}).bensin||0)+((S.ute||{}).lading||0)+((S.ute||{}).taxi||0))*.08;
       const trekk=flere*sesong(mine).flere;
       const t=timen();
       if(besoker||(t>=APNER&&t<STENGER-.5)){if(kunder.length<Math.min(60,n*4*trekk)) nyKunde();}

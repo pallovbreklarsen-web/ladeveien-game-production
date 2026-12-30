@@ -104,6 +104,8 @@ const ITEMS = [
  ['stein','Kun Runde Steiner','nisje',2,2,15500,6,370,'#5f6670','🪨'],
  ['magnet','Magnetmuseet','nisje',2,2,17000,7,400,'#b0302a','🧲'],
  ['julian','Julians Vannmeloner','nisje',2,2,9000,2,240,'#2f9e44','🍉'],
+ ['bamser','Josefines bamser','nisje',2,2,8000,2,220,'#b9774b','🧸'],
+ ['bedazzle','Sofias Bedazzling Megastore','nisje',3,2,14000,3,340,'#d6336c','💎'],
  ['slim','Slimfabrikken','popup',2,2,6000,2,520,'#37b24d','🧪'],
  ['sukkerlab','Sukkerspinnlab','popup',2,2,7500,3,620,'#e64980','🍭'],
  ['loppis','Retrospill-loppis','popup',2,2,9000,4,720,'#5f3dc4','👾'],
@@ -133,6 +135,14 @@ const SESONGER=[
   {id:'sommer',navn:'Sommer',ikon:'☀️',flere:1.1,bonus:.6,cats:['kiosk','auto','sport'],tekst:'Varmt! Is, drikke og sportsutstyr går unna.',gress:'#8fbe4f',dryss:null,pynt:['⛱️','🌻','🍦'],lys:['#ffd43b','#ff922b','#66d9e8']},
   {id:'halloween',navn:'Halloween',ikon:'🎃',flere:1.2,bonus:.5,cats:['leker','kiosk','moro'],tekst:'Skumle dager: leker, godteri og underholdning selger mer.',gress:'#8a7a4a',dryss:'blad',farge:['#e8590c','#d9480f','#862e9c'],pynt:['🎃','👻','🕸️'],lys:['#ff922b','#9c36b5','#ff922b']},
   {id:'black',navn:'Black Friday',ikon:'🏷️',flere:1.7,bonus:-.15,cats:null,tekst:'Salg! 70 % flere kunder, men litt lavere pris på alt. Pass på renholdet.',gress:'#5f7f52',dryss:'konfetti',farge:['#111111','#ffd43b','#e03131'],pynt:['🏷️','🛍️','📢'],lys:['#111111','#ffd43b','#111111']}];
+// bensinstasjon og lading gir flere kunder og litt penger hver time senteret er åpent
+UTE.bensin={navn:'Bensinstasjon',ikon:'⛽',pris:28000,lvl:4,tekst:'Flere kunder · 150 kr i timen',
+  niva:[{pris:45000,lvl:7,tekst:'Fire pumper til og større kiosk'},{pris:70000,lvl:9,tekst:'Stor stasjon med seks pumper'}]};
+UTE.lading={navn:'Tesla-lading',ikon:'⚡',pris:32000,lvl:5,tekst:'4 ladere · 120 kr i timen',
+  niva:[{pris:50000,lvl:7,tekst:'8 ladere'},{pris:75000,lvl:10,tekst:'Soltak og ladelounge'}]};
+UTE.taxi={navn:'Taxiholdeplass',ikon:'🚕',pris:14000,lvl:3,tekst:'3 taxier i kø · flere kunder',
+  niva:[{pris:24000,lvl:5,tekst:'5 taxier og venteskur'},{pris:40000,lvl:8,tekst:'7 taxier'}]};
+const UTE_TIME={bensin:150,lading:120,taxi:60};
 // kjendisene kommer på rundgang i denne rekkefølgen
 const STJERNER=['Michael Jackson','Haaland','Elvis','Taylor Swift','Freddie Mercury','Messi','Billie Eilish','Elton John','Einstein','Marilyn Monroe'];
 // tatt ut av menyen. Definisjonene beholdes, så butikker som alt er bygget ikke ødelegger lagrede spill

@@ -125,7 +125,7 @@ function vurder(s,list,besokt,avstand,folk){
   }
   const over=(s.sop||0)-sopKap(s);
   if(niva_>=2&&over>0){p-=Math.min(25,5+over/3); klager.unshift('Søppelet flyter utenfor!');}
-  if((s.etg||1)>1&&((s.ute||{}).avfall||0)<s.etg){p-=6; klager.push('Søppelanlegget er for lite for '+s.etg+' etasjer');}
+  if((s.etg||1)>1&&((s.ute||{}).avfall||0)<Math.min(s.etg,AVFALL.navn.length)){p-=6; klager.push('Søppelanlegget er for lite for '+s.etg+' etasjer');}
   p+=Math.min(5,pynt.filter(u=>u.id==='benk').reduce((a,u)=>a+u.niv-1,0));
   if(list.some(u=>ITEM[u.id].cat==='auto')) p+=3; else if(butikker.length>3){p-=3; klager.push('Jeg er tørst! Sett opp en brusautomat');}
   if(s.klovn) p+=Math.min(6,s.klovn*3);
@@ -148,7 +148,7 @@ const kanOppgr = u => !!OPPGR[u.id]||(erButikk(u));
 const oppgrPris = u => OPPGR[u.id]?OPPGR[u.id][u.niv-1]:Math.round(ITEM[u.id].pris*(u.niv===1?0.8:1.6));
 const salg = u => Math.round(ITEM[u.id].inn*(1+0.5*(u.niv-1)));
 const tomtPris = s => 8000*(1+(s.w-START_W)/2)**2;
-const ETG={2:{pris:12000,lvl:2},3:{pris:35000,lvl:6}}, MAKS_ETG=3;
+const ETG={2:{pris:12000,lvl:2},3:{pris:35000,lvl:6},4:{pris:70000,lvl:9},5:{pris:120000,lvl:12}}, MAKS_ETG=5;
 // personale: pris å ansette, lønn per minutt, høyeste antall
 const STAB={renhold:{navn:'Renholdere',en:'renholder',ikon:'🧹',pris:1500,lonn:100,maks:8},
   robot:{navn:'Vaskeroboter',en:'vaskerobot',ikon:'🤖',pris:9000,lonn:25,maks:4,lvl:3,kjop:true},

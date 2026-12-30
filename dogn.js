@@ -66,7 +66,7 @@ function tankeKunde(k){
 const PERSONALPRAT=[[()=>vaskere,['Hvem sølte brus igjen?','Nyvasket gulv, ikke løp!','Pip. Gulvet er 97 % rent.']],[()=>fiksere,['Gi meg to minutter og en skiftenøkkel.','Den rulletrappen og jeg har en historie.']],
   [()=>vakter,['Jeg følger med.','Alt rolig i sektor kaffe.']],[()=>nisser,['Ho ho ho!','Har du vært snill i år?']],[()=>klovner,['Vil du ha en ballong?','Hvorfor gikk tomaten over veien?']],
   [()=>passere,['Har du sett en katt her?','Pus, pus, pus …']],[()=>bekjempere,['Rottene har ingen sjanse.','Jeg hører deg, lille venn.']]];
-const PARKPRAT={tivoli:['En tur til! EN TUR TIL!','Jeg tror jeg spiste for mye sukkerspinn.','Se, der er huset mitt!','Jeg er ikke redd. Bare litt.'],bad:['Vannet er deilig!','Jeg tar den bratteste sklia.','Har noen sett solkremen?','Plask!']};
+const PARKPRAT={taxi:['Til sentrum, takk!','Er du ledig?','Taksameteret går …'],bensin:['Fylt opp!','En pølse i lompe, takk.','Hva koster litern nå?'],lading:['18 minutter igjen.','82 %. Nesten!','Rekker akkurat en kaffe.'],tivoli:['En tur til! EN TUR TIL!','Jeg tror jeg spiste for mye sukkerspinn.','Se, der er huset mitt!','Jeg er ikke redd. Bare litt.'],bad:['Vannet er deilig!','Jeg tar den bratteste sklia.','Har noen sett solkremen?','Plask!']};
 function trykkFolk(sx,sy){
   if(spok||modus) return false;
   const px=(sx-VW/2)/cam.z+cam.x, py=(sy-VH/2)/cam.z+cam.y, maks=Math.max(20,30/cam.z);
@@ -79,7 +79,7 @@ function trykkFolk(sx,sy){
   for(const a of alle){const [x,y]=a.pos(), l=Math.hypot(x-px,y-12-py); if(l<d){d=l; best=a;}}
   if(!best&&!etasje){ // gjestene i parkene
     const [x,y]=rute(sx,sy);
-    for(const id of ['tivoli','bad']) if((S.ute||{})[id]){const [ux,uy,b,h]=uteRute(S,id); if(x>=ux-1&&y>=uy-1&&x<ux+b&&y<uy+h){const p=[px,py+10]; best={pos:()=>p,tekst:()=>velg(PARKPRAT[id]),lever:()=>true};}}
+    for(const id of ['tivoli','bad','bensin','lading','taxi']) if((S.ute||{})[id]){const [ux,uy,b,h]=uteRute(S,id); if(x>=ux-1&&y>=uy-1&&x<ux+b&&y<uy+h){const p=[px,py+10]; best={pos:()=>p,tekst:()=>velg(PARKPRAT[id]),lever:()=>true};}}
   }
   if(!best) return false;
   boble={...best,ord:best.tekst(),til:klokke+4}; return true;
@@ -125,6 +125,10 @@ function klokkeSteg(dt){
   for(const u of mine.hus) if(u.apner&&mine.tid>=u.apner) ferdigBygget(u);
   sjekkPopup();
   if(passert(APNER)){slippInn=venter; venter=0; const se=sesong(mine); toast(se.id!==mine.sesongSett?se.ikon+' Ny årstid: '+se.navn+'!':'☀️ Senteret åpner! Dag '+dagen(mine)); mine.sesongSett=se.id; slippInnVinko(); endret();}
+  if(erApent()){ // stasjonene tjener penger hver time senteret er åpent
+    for(const id in UTE_TIME) mine.kasse=(mine.kasse||0)+((mine.ute||{})[id]||0)*UTE_TIME[id]*dt/TIME_SEK;
+    if(mine.kasse>=10){const hele=Math.floor(mine.kasse); mine.penger+=hele; mine.kasse-=hele; hud();}
+  }
   if(passert(STENGER)){stengesenteret(); endret();}
   if(passert(STENGER+.8)){kunder=[];}
   if(slippInn>0&&Math.random()<dt*3){nyKunde(); slippInn--;}
