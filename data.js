@@ -103,6 +103,7 @@ const ITEMS = [
  ['regn','Lukten av Regn','nisje',2,2,14000,5,340,'#3f6f8f','🌧️'],
  ['stein','Kun Runde Steiner','nisje',2,2,15500,6,370,'#5f6670','🪨'],
  ['magnet','Magnetmuseet','nisje',2,2,17000,7,400,'#b0302a','🧲'],
+ ['julian','Julians Vannmeloner','nisje',2,2,9000,2,240,'#2f9e44','🍉'],
  ['slim','Slimfabrikken','popup',2,2,6000,2,520,'#37b24d','🧪'],
  ['sukkerlab','Sukkerspinnlab','popup',2,2,7500,3,620,'#e64980','🍭'],
  ['loppis','Retrospill-loppis','popup',2,2,9000,4,720,'#5f3dc4','👾'],

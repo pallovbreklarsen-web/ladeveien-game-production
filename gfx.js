@@ -271,7 +271,7 @@ function menytavle(i,j,len,varer){ // lysende meny høyt på bakveggen
 }
 const rad=(fra,til,steg)=>{const r=[]; for(let v=fra;v<=til+1e-6;v+=steg) r.push(v); return r;};
 // de smale konseptene: hyller fulle av én ting, en kjempeutgave på sokkel og en ekspeditør
-const SMAL=Object.fromEntries(['sokk','and','pickle','kaktus','paraply','knapp','brunost','regn','stein','magnet','slim','sukkerlab','loppis','sneaker','selfie'].map(k=>[k,1]));
+const SMAL=Object.fromEntries(['julian','sokk','and','pickle','kaktus','paraply','knapp','brunost','regn','stein','magnet','slim','sukkerlab','loppis','sneaker','selfie'].map(k=>[k,1]));
 function smalInne(it,b,h,add){
   const t=it.ikon;
   add(.1,.1,()=>{for(const z of [9,21]){boks(.15,.05,z,b-.3,.16,2,'#c0843f'); for(let x=.3;x<b-.2;x+=.34) emoji(...P(x,.2,z+3),t,10);}});
