@@ -135,6 +135,8 @@ const SESONGER=[
   {id:'black',navn:'Black Friday',ikon:'🏷️',flere:1.7,bonus:-.15,cats:null,tekst:'Salg! 70 % flere kunder, men litt lavere pris på alt. Pass på renholdet.',gress:'#5f7f52',dryss:'konfetti',farge:['#111111','#ffd43b','#e03131'],pynt:['🏷️','🛍️','📢'],lys:['#111111','#ffd43b','#111111']}];
 // kjendisene kommer på rundgang i denne rekkefølgen
 const STJERNER=['Michael Jackson','Haaland','Elvis','Taylor Swift','Freddie Mercury','Messi','Billie Eilish','Elton John','Einstein','Marilyn Monroe'];
+// tatt ut av menyen. Definisjonene beholdes, så butikker som alt er bygget ikke ødelegger lagrede spill
+const UTGATT=['and','pickle','kaktus','paraply','knapp','brunost','regn','stein','magnet'];
 const ITEM = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 const erButikk = u => !['wc','pynt','vei','auto'].includes(ITEM[u.id].cat);
 // det som ligger under «Butikk» i menyen (butikker og spisesteder), resten er fasiliteter

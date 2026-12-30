@@ -272,6 +272,28 @@ function menytavle(i,j,len,varer){ // lysende meny høyt på bakveggen
 const rad=(fra,til,steg)=>{const r=[]; for(let v=fra;v<=til+1e-6;v+=steg) r.push(v); return r;};
 // de smale konseptene: hyller fulle av én ting, en kjempeutgave på sokkel og en ekspeditør
 const SMAL=Object.fromEntries(['julian','sokk','and','pickle','kaktus','paraply','knapp','brunost','regn','stein','magnet','slim','sukkerlab','loppis','sneaker','selfie'].map(k=>[k,1]));
+const SOKKEFARGER=['#e03131','#f76707','#ffd43b','#2f9e44','#12b886','#22b8cf','#1c7ed6','#7048e8','#ae3ec9','#f06595','#8d5a2b','#212529','#f8f9fa','#adb5bd'];
+function sokk(x,y,i,s=1){ // én enslig sokk, skaftet øverst i (x,y)
+  const f=SOKKEFARGER[((i%14)+14)%14];
+  G.save(); G.translate(x,y); G.scale(s,s);
+  G.beginPath(); G.moveTo(-3,0); G.lineTo(2.5,0); G.lineTo(2.5,6); G.quadraticCurveTo(3,8,6,8.6); G.quadraticCurveTo(9,10.5,6.5,12.5); G.quadraticCurveTo(2,13.5,-2,10); G.quadraticCurveTo(-3,9,-3,7); G.closePath();
+  G.fillStyle=f; G.fill(); G.strokeStyle='#00000055'; G.lineWidth=.7; G.stroke();
+  rekt(-3,0,5.5,2.2,i%3===0?'#ffffff':'#00000030');
+  if(i%4===1) for(const h of [3.5,6]) rekt(-3,h,5.5,1.2,'#ffffffcc');          // striper
+  if(i%4===3) for(const [a,b] of [[-1,4],[1,7],[3,10.5]]) sirk(a,b,.9,'#ffffffdd'); // prikker
+  G.restore();
+}
+function sokkInne(it,b,h,add){
+  let nr=0;
+  const snor=(ax,ay,bx,by,z,n)=>{const fra=nr; nr+=n; return ()=>{strek([P(ax,ay,z),P(bx,by,z)],'#6f4e37',1);
+    for(let k=0;k<n;k++){const t=(k+.5)/n, [x,y]=P(ax+(bx-ax)*t,ay+(by-ay)*t,z); sokk(x,y,fra+k*3); rekt(x-1.2,y-2,2,3.5,'#c0843f');}};};
+  add(.1,.1,snor(.15,.08,b-.15,.08,31,6)); add(.1,.11,snor(.15,.08,b-.15,.08,15,6));
+  add(.05,h/2,snor(.08,.3,.08,h-.2,31,6)); add(.05,h/2+.01,snor(.08,.3,.08,h-.2,15,6));
+  // bord med sokker i alle farger, kurv og ekspeditør
+  add(b*.55,h*.55,()=>{disk(b*.5-.45,h*.55-.4,.9,.8,8,it.farge,['boker'],0,.9); for(let k=0;k<12;k++){const [x,y]=P(b*.5-.3+(k%4)*.22,h*.55-.25+Math.floor(k/4)*.24,11); G.save(); G.translate(x,y); G.rotate(-1.2); sokk(0,-5,k,.75); G.restore();}});
+  add(b-.4,h-.6,()=>person(...P(b-.4,h*.45),it.farge,0,4));
+  add(b*.3,h-.22,()=>{for(let k=0;k<5;k++){const [x,y]=P(.3+k*.13,h-.3,13); sokk(x,y-3+(k%2)*2,k+9,.8);} boks(.2,h-.45,0,.75,.28,8,'#c0843f');});
+}
 function smalInne(it,b,h,add){
   const t=it.ikon;
   add(.1,.1,()=>{for(const z of [9,21]){boks(.15,.05,z,b-.3,.16,2,'#c0843f'); for(let x=.3;x<b-.2;x+=.34) emoji(...P(x,.2,z+3),t,10);}});
@@ -322,6 +344,7 @@ function innredning(it,b,h){
   }
   const kass=()=>add(b-.5,h-.3,()=>kasse(b-.78,h-.36));
   if(c==='moro'){ moroInne(id,b,h,n,add); return ting.sort((p,q)=>p.d-q.d); }
+  if(id==='sokk'){ sokkInne(it,b,h,add); return ting.sort((p,q)=>p.d-q.d); }
   if(SMAL[id]){ smalInne(it,b,h,add); return ting.sort((p,q)=>p.d-q.d); }
   if(id==='vinkjeller'){
     // mursteinsvegger, vinreoler, fat, smaksbord og levende lys
