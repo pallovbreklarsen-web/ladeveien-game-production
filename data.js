@@ -1,6 +1,6 @@
 'use strict';
 // Butikker: b,h = ruter; pris i kr; lvl = nivå som låser opp; inn = salg per kunde
-const CATS = {mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', nisje:'Nisjebutikker', moro:'Underholdning', wc:'Fasiliteter', helse:'Helse', ute:'Utendørs', vei:'Trapper og heis', auto:'Automater', pynt:'Pynt og trivsel'};
+const CATS = {popup:'Pop-up · 5 dager', mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', nisje:'Nisjebutikker', moro:'Underholdning', wc:'Fasiliteter', helse:'Helse', ute:'Utendørs', vei:'Trapper og heis', auto:'Automater', pynt:'Pynt og trivsel'};
 const ITEMS = [
  ['wc','Toalett','wc',2,1,1500,1,0,'#8aa4b8','🚻'],
  ['trapp','Trapp','vei',1,2,1000,2,0,'#a7682f','🪜'],
@@ -93,6 +93,21 @@ const ITEMS = [
  ['bowling','Bowlinghall','moro',4,3,32000,6,520,'#1864ab','🎳'],
  ['kino','Kino','moro',4,3,38000,8,700,'#a51111','🎬'],
  ['casino','Casino','moro',4,3,70000,11,1150,'#0b6b3a','🎰'],
+ ['sokk','Den Ene Sokken','nisje',2,2,5000,1,130,'#7048a8','🧦'],
+ ['and','Bare Badeender','nisje',2,2,6500,2,170,'#d99a00','🦆'],
+ ['pickle','Sylteagurkbaren','nisje',2,2,7500,2,190,'#3b7a2a','🥒'],
+ ['kaktus','Kaktusklinikken','nisje',2,2,8500,3,220,'#1f7a5a','🌵'],
+ ['paraply','Paraplysykehuset','nisje',2,2,10000,3,250,'#2456a6','☂️'],
+ ['knapp','Knappeloftet','nisje',2,2,11000,4,270,'#8a3f6b','🔘'],
+ ['brunost','Kun Brunost','nisje',2,2,12500,4,310,'#8a5220','🧇'],
+ ['regn','Lukten av Regn','nisje',2,2,14000,5,340,'#3f6f8f','🌧️'],
+ ['stein','Kun Runde Steiner','nisje',2,2,15500,6,370,'#5f6670','🪨'],
+ ['magnet','Magnetmuseet','nisje',2,2,17000,7,400,'#b0302a','🧲'],
+ ['slim','Slimfabrikken','popup',2,2,6000,2,520,'#37b24d','🧪'],
+ ['sukkerlab','Sukkerspinnlab','popup',2,2,7500,3,620,'#e64980','🍭'],
+ ['loppis','Retrospill-loppis','popup',2,2,9000,4,720,'#5f3dc4','👾'],
+ ['sneaker','Sneakerdroppet','popup',2,2,12000,5,900,'#212529','👟'],
+ ['selfie','Selfiestudio 3000','popup',2,2,15000,7,1100,'#f76707','🤳'],
  ['ikea','IKEA','hjem',5,4,90000,12,1500,'#0058a3','🔩']
 ].map(a=>({id:a[0],navn:a[1],cat:a[2],b:a[3],h:a[4],pris:a[5],lvl:a[6],inn:a[7],farge:a[8],ikon:a[9]}));
 // det som bygges utenfor senteret (fast plass, ett av hver)
@@ -104,12 +119,25 @@ const UTE={buss:{navn:'Bussholdeplass',ikon:'🚌',pris:8000,lvl:2,tekst:'25 % f
     niva:[{pris:55000,lvl:7,tekst:'Pariserhjul'},{pris:90000,lvl:10,tekst:'Berg-og-dal-bane'}]},
   bad:{navn:'Badeland',ikon:'🏊',pris:35000,lvl:5,tekst:'Basseng og sklie · flere kunder',
     niva:[{pris:60000,lvl:8,tekst:'Høyere og svingete sklie'},{pris:95000,lvl:11,tekst:'Monstertårn med tre sklier'}]}};
+// pop-up-butikkene står i fem spilldager og pakker så sammen
+const POPUP_DAGER=5;
+// årstidene går på rundgang, tre spilldager hver
+const SESONG_DAGER=3;
+const SESONGER=[
+  {id:'jul',navn:'Jul',ikon:'🎄',flere:1.3,bonus:.4,cats:['leker','klar','pleie','nisje'],tekst:'Julegavehandel: 30 % flere kunder og bedre salg i leker, klær, skjønnhet og nisje.',gress:'#dfe9f0',dryss:'sno',pynt:['🎄','⛄','🎁'],lys:['#e03131','#2f9e44','#ffd43b']},
+  {id:'vinter',navn:'Vinter',ikon:'❄️',flere:1,bonus:.3,cats:['sport','kafe'],tekst:'Kaldt ute: sport og spisesteder selger mer.',gress:'#e6eef6',dryss:'sno',pynt:['⛄','🎿'],lys:['#a5d8ff','#ffffff','#74c0fc']},
+  {id:'paske',navn:'Påske',ikon:'🐣',flere:1.15,bonus:.4,cats:['mat','kiosk','nisje'],tekst:'Påskehandel: mat, kiosk og nisje selger mer.',gress:'#9ccc65',dryss:null,pynt:['🐣','🥚','🐰'],lys:['#ffd43b','#fff3bf','#b197fc']},
+  {id:'vaar',navn:'Vår',ikon:'🌸',flere:1.1,bonus:.5,cats:['blom','hjem','klar'],tekst:'Vårfornyelse: blomster, møbler og klær selger mer.',gress:'#7ec862',dryss:'blad',farge:['#ffc9de','#fff0f6'],pynt:['🌷','🌸','🌼'],lys:['#ffc9de','#b2f2bb','#fff3bf']},
+  {id:'mai',navn:'17. mai',ikon:'🇳🇴',flere:1.35,bonus:.4,cats:['mat','kafe','kiosk'],tekst:'Gratulerer med dagen! Folk vil ha is og pølser.',gress:'#74b85c',dryss:'konfetti',farge:['#e03131','#ffffff','#1c4fb0'],pynt:['🇳🇴','🎈','🌭'],lys:['#e03131','#ffffff','#1c4fb0']},
+  {id:'sommer',navn:'Sommer',ikon:'☀️',flere:1.1,bonus:.6,cats:['kiosk','auto','sport'],tekst:'Varmt! Is, drikke og sportsutstyr går unna.',gress:'#8fbe4f',dryss:null,pynt:['⛱️','🌻','🍦'],lys:['#ffd43b','#ff922b','#66d9e8']},
+  {id:'halloween',navn:'Halloween',ikon:'🎃',flere:1.2,bonus:.5,cats:['leker','kiosk','moro'],tekst:'Skumle dager: leker, godteri og underholdning selger mer.',gress:'#8a7a4a',dryss:'blad',farge:['#e8590c','#d9480f','#862e9c'],pynt:['🎃','👻','🕸️'],lys:['#ff922b','#9c36b5','#ff922b']},
+  {id:'black',navn:'Black Friday',ikon:'🏷️',flere:1.7,bonus:-.15,cats:null,tekst:'Salg! 70 % flere kunder, men litt lavere pris på alt. Pass på renholdet.',gress:'#5f7f52',dryss:'konfetti',farge:['#111111','#ffd43b','#e03131'],pynt:['🏷️','🛍️','📢'],lys:['#111111','#ffd43b','#111111']}];
 // kjendisene kommer på rundgang i denne rekkefølgen
 const STJERNER=['Michael Jackson','Haaland','Elvis','Taylor Swift','Freddie Mercury','Messi','Billie Eilish','Elton John','Einstein','Marilyn Monroe'];
 const ITEM = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 const erButikk = u => !['wc','pynt','vei','auto'].includes(ITEM[u.id].cat);
 // det som ligger under «Butikk» i menyen (butikker og spisesteder), resten er fasiliteter
-const BUTIKKCAT=['nisje','moro','mat','klar','blom','kafe','kiosk','tech','leker','pleie','sport','dyr','hjem'];
+const BUTIKKCAT=['popup','nisje','moro','mat','klar','blom','kafe','kiosk','tech','leker','pleie','sport','dyr','hjem'];
 // døgnet: åpent 10–22, kundene kommer fra 09, natten går fortere
 const APNER=10, STENGER=22, TIME_SEK=20, NATT_SEK=8, BYGGETID=72;
 const PARK={plasser:14,vei:{pris:5000,lvl:2},etg:[{pris:15000,lvl:2},{pris:25000,lvl:4},{pris:40000,lvl:6}],

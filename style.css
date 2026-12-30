@@ -99,7 +99,7 @@ input{border:2px solid #c9d6f5;border-radius:14px}
 nav{gap:2px;padding-left:3px;padding-right:3px}nav svg{width:30px;height:30px}nav span{font-size:10px}
 .panel.standard{margin:0 0 10px;padding:10px 14px}.panel.standard h3{margin:0 0 2px;font-size:15px}.panel.standard p{margin:0;font-size:12px;color:#4b5563}
 
-#ur{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 74px);padding:4px 11px;border-radius:999px;background:#1f2a44e6;color:#fff;font-size:12px;font-weight:700;border:2px solid #fff;pointer-events:none;max-width:calc(100% - 90px)}
+#ur{position:fixed;left:8px;top:calc(env(safe-area-inset-top) + 74px);padding:4px 11px;border-radius:999px;background:#1f2a44e6;color:#fff;font-size:12px;font-weight:700;border:2px solid #fff;pointer-events:auto;max-width:calc(100% - 90px)}
 #melding{top:calc(env(safe-area-inset-top) + 108px)!important}
 
 .tall{position:relative}

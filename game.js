@@ -129,10 +129,11 @@ function bygg(v,n,alfa){
   if(n&&ITEM[v.id].cat!=='pynt'&&(erVei(v.id)?!virker(S,n,v.orig):dor(S,n,v.orig)===null)){const [x,y]=P(v.x+.5,v.y+.5,45); G.font='22px sans-serif'; G.textAlign='center'; G.fillText('⚠️',x,y);}
 }
 function kunde(k,v){
+  k.tegnet=klokke;
   if(v){const [b,h]=dims(ITEM[v.id],v.r);
-    if(v.id==='benk') person(...P(v.x+.3+k.px*.3,v.y+.5,7),k.farge,0,k.pose);
-    else person(...P(v.x+.25+k.px*(b-.5),v.y+.5+k.py*(h-.75)),k.farge,k.gaar?k.fase:0,k.pose);}
-  else{const [x,y]=P(...snuPunkt(k.x+.5+k.dx,k.y+.5+k.dy)); person(x,y,k.farge,k.sti.length?k.fase:0,k.pose); if(k.baby) barnevogn(x+10,y+1);}
+    if(v.id==='benk'){k.pos=P(v.x+.3+k.px*.3,v.y+.5,7); person(...k.pos,k.farge,0,k.pose);}
+    else{k.pos=P(v.x+.25+k.px*(b-.5),v.y+.5+k.py*(h-.75)); person(...k.pos,k.farge,k.gaar?k.fase:0,k.pose);}}
+  else{const [x,y]=P(...snuPunkt(k.x+.5+k.dx,k.y+.5+k.dy)); k.pos=[x,y]; person(x,y,k.farge,k.sti.length?k.fase:0,k.pose); if(k.baby) barnevogn(x+10,y+1);}
 }
 // Vei, trær og uteanlegg står fast i verden og snur sammen med senteret
 function snuRekt([x,y,b,h]){const p=snuPunkt(x,y), q=snuPunkt(x+b,y+h); return {x:Math.min(p[0],q[0]),y:Math.min(p[1],q[1]),b:Math.abs(q[0]-p[0]),h:Math.abs(q[1]-p[1])};}
@@ -209,12 +210,13 @@ function paaTrapp(k){
 }
 function tegn(){
   const d=devicePixelRatio||1; G=ctx;
-  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle=etasje?'#a9d3f2':'#74b85c'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle=etasje?'#a9d3f2':sesong().gress; ctx.fillRect(0,0,cv.width,cv.height);
   ctx.setTransform(d*cam.z,0,0,d*cam.z,d*(VW/2-cam.x*cam.z),d*(VH/2-cam.y*cam.z));
   const V=syn();
   if(etasje) underEtasjer(V);
   const [bak,fremme]=etasje?[[],[]]:uteListe(V);
   for(const t of bak) t.f();
+  if(!etasje) pyntBak();
   bakken(V);
   for(const [k,t] of Object.entries(V.sol)){const [,x,y]=k.split(',').map(Number); soppel(x,y,t);}
   const n=nett(S);
@@ -245,8 +247,10 @@ function tegn(){
   sorter(ting).forEach(t=>t.f());
   front(V);
   for(const t of fremme) t.f();
+  if(!etasje) pyntFram();
   koUtenfor();
   morke();
+  dryss();
   // varsler tegnes øverst, så de ikke skjules av bygg
   { // kø-varsel over toalettene
     const wc=her.filter(u=>u.id==='wc'), kap=S.hus.reduce((a,u)=>a+(u.id==='wc'?WC_KAP[u.niv]:0),0);
@@ -255,6 +259,8 @@ function tegn(){
   for(const u of her) if(u.feil){const v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r); merke(...P(v.x+b/2,v.y+h/2,52),'🔧');}
   for(const k of kunder) if(k.alarm&&!k.ri&&k.f===etasje) merke(...P(...snuPunkt(k.x+.5+k.dx,k.y+.5+k.dy),32),'🚨');
   if(savnet&&savnet.barn.f===etasje) merke(...P(...snuPunkt(savnet.barn.x+.5,savnet.barn.y+.5),30+Math.abs(Math.sin(klokke*4))*5),'😢');
+  for(const u of her) if(u.slutt){const v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r), [x,y]=P(v.x+b/2,v.y+h/2,34); rekt(x-20,y-9,40,18,'#e03131'); G.font='800 11px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillStyle='#fff'; G.fillText('⏳ '+dagerPop(u)+' d',x,y);}
+  tegnBoble();
   if(valgt&&iEtg(valgt,etasje)){const v=snuHus(valgt), [b,h]=dims(ITEM[v.id],v.r); poly(flate(v.x,v.y,b,h),'#ffffff33','#ffffff',3);}
   if(spok&&iEtg(spok,etasje)){const v=snuHus(spok), [b,h]=dims(ITEM[v.id],v.r), ok=kanPlassere(S,spok.id,spok.x,spok.y,spok.r,spok.f);
     poly(flate(v.x,v.y,b,h),ok?'#16a34a99':'#dc262699','#ffffff',2); bygg({...v,niv:1},null,.75);}
@@ -331,9 +337,9 @@ function flyttKunder(dt){
     k.handlet=false;
     if(k.framme){ // handel ferdig
       k.framme=false; k.i++;
-      if(u&&S.hus.includes(u)){if(ITEM[u.id].cat!=='pynt') k.besokt.push(u); if(!besoker&&(erButikk(u)||ITEM[u.id].cat==='auto')&&!u.feil){if(k.vin) mine.penger+=salg(u)*2;
+      if(u&&S.hus.includes(u)){if(ITEM[u.id].cat!=='pynt') k.besokt.push(u); if(!besoker&&(erButikk(u)||ITEM[u.id].cat==='auto')&&!u.feil){if(k.vin) mine.penger+=salgNaa(u)*2;
         if(k.tyv==='butikk'&&!k.alarm){k.tap=salg(u)*3; mine.penger=Math.max(0,mine.penger-k.tap); alarm(k,'🚨 Butikktyv! Stakk av fra '+ITEM[u.id].navn);}
-        else{mine.penger+=salg(u); LYD.spill('salg',.4);}}}
+        else{mine.penger+=salgNaa(u); LYD.spill('salg',.4);}}}
       continue;
     }
     let mal=u?(S.hus.includes(u)&&!u.feil?dor(S,n,u):null):key(...inngang(S));
@@ -788,7 +794,7 @@ function visStandard(){
 let fane='alle', arkType='butikk';
 const GRUPPER={butikk:[['alle','Alle'],...BUTIKKCAT.map(c=>[c,CATS[c]])],
   fasil:[['alle','Alle'],['wc',CATS.wc],['park','Parkering'],['avfall','Søppel'],['auto',CATS.auto],['pynt',CATS.pynt],['vei',CATS.vei],['helse',CATS.helse],['ute',CATS.ute]]};
-const tekstFor=it=>it.cat==='auto'?'+'+tall(it.inn)+' kr per kjøp':it.inn?'+'+tall(it.inn)+' kr per salg':it.id==='info'?'Hjelper folk å finne fram':it.id==='stell'?'For småbarnsfamilier':it.id==='bonn'?'Et stille rom':it.cat==='wc'?'Minst '+wcPerEtg(mine)+' per etasje':it.cat==='vei'?((mine.etg||1)<2?'Kjøp ny etasje først':BARE_NED.includes(it.id)?(mine.hus.some(u=>erVei(u.id)&&!BARE_NED.includes(u.id))?'Fort ned til etasjen under':'Bygg trapp eller heis opp først'):'Kobler to etasjer'):'Gjør kundene glade';
+const tekstFor=it=>it.cat==='popup'?POPUP_DAGER+' dager · +'+tall(it.inn)+' kr per salg':it.cat==='auto'?'+'+tall(it.inn)+' kr per kjøp':it.inn?'+'+tall(it.inn)+' kr per salg':it.id==='info'?'Hjelper folk å finne fram':it.id==='stell'?'For småbarnsfamilier':it.id==='bonn'?'Et stille rom':it.cat==='wc'?'Minst '+wcPerEtg(mine)+' per etasje':it.cat==='vei'?((mine.etg||1)<2?'Kjøp ny etasje først':BARE_NED.includes(it.id)?(mine.hus.some(u=>erVei(u.id)&&!BARE_NED.includes(u.id))?'Fort ned til etasjen under':'Bygg trapp eller heis opp først'):'Kobler to etasjer'):'Gjør kundene glade';
 function avfallKort(){
   const niv=(mine.ute||{}).avfall||0, maks=niv>=3, lvl=maks?0:AVFALL.lvl[niv], pris=maks?0:AVFALL.pris[niv], last=!maks&&lvl>nivaa(mine.poeng), b=el('button',undefined,'flis etasje'+(last?' last':''));
   b.append(el('span','🗑️','stor'),el('b',maks?AVFALL.navn[2]:(niv?'Oppgrader til ':'')+AVFALL.navn[niv]),el('small',last?'🔒 Nivå '+lvl:maks?'⭐⭐⭐ Høyeste nivå':'Søppelanlegg nivå '+(niv+1)+' · tar '+AVFALL.kap[niv+1]+' sekker'),el('span',maks?'Ferdig':tall(pris)+' kr','pris'+(!maks&&!last&&pris>mine.penger?' dyr':'')));
@@ -821,7 +827,7 @@ function butikkliste(type=arkType){
     b.style.setProperty('--f',it.farge); img.src=bilde(it.id); img.alt='';
     b.append(img,navn,el('small',last||tekstFor(it)),el('span',tall(it.pris)+' kr','pris'+(!last&&it.pris>mine.penger?' dyr':'')));
     const har=mine.hus.filter(u=>u.id===it.id).length; if(har) b.append(el('i','✓ Du har '+har,'har'));
-    b.disabled=!!last||it.pris>mine.penger||(it.cat==='vei'&&(mine.etg||1)<2)||(BARE_NED.includes(it.id)&&!mine.hus.some(u=>erVei(u.id)&&!BARE_NED.includes(u.id)));
+    b.disabled=!!last||it.pris>mine.penger||(it.cat==='popup'&&har>0)||(it.cat==='vei'&&(mine.etg||1)<2)||(BARE_NED.includes(it.id)&&!mine.hus.some(u=>erVei(u.id)&&!BARE_NED.includes(u.id)));
     b.onclick=()=>velgPlass(it.id);
     nett_.append(b);
   }
@@ -843,6 +849,7 @@ function plassKnapper(){
       mine.penger-=it.pris; LYD.spill('bygg'); mine.hus.push({id:spok.id,x:spok.x,y:spok.y,r:spok.r,f:spok.f,niv:1}); endret();
       const u=mine.hus[mine.hus.length-1];
       if(it.cat==='vei'){toast(virker(S,nett(S),u)?it.navn+' er klar!':'⚠️ Trenger gang inntil seg i både '+(u.f+1)+'. og '+(u.f+2)+'. etasje');}
+      else if(it.cat==='popup'){u.slutt=mine.tid+POPUP_DAGER*24; endret(); toast('🎉 '+it.navn+' har åpnet! Bare i '+POPUP_DAGER+' dager.');}
       else if(erButikk(u)&&mine.hus.some(a=>a!==u&&erButikk(a))){u.apner=mine.tid+BYGGETID; endret(); toast('🚧 Byggestart! '+it.navn+' åpner om 3 dager.'+(dor(S,nett(S),u)===null?' Husk gang inntil.':''));}
       else if(it.cat!=='pynt'&&dor(S,nett(S),u)===null) toast('⚠️ Butikken trenger en gang inntil seg'); else toast(it.navn+' har åpnet!');
       if(erButikk(u)&&!u.apner){LYD.rop('nybutikk'); planleggStjerne(u);}
@@ -863,9 +870,9 @@ function gangTrykk(x,y){
 }
 function velgHus(u){
   valgt=u; const it=ITEM[u.id], refusjon=Math.round(it.pris/2);
-  const l=[['✕',nullstill],['🧨 Riv (+'+kr(refusjon)+')',()=>{LYD.spill('riv'); mine.hus.splice(mine.hus.indexOf(u),1); mine.penger+=refusjon; endret(); nullstill();}]];
+  const l=[['✕',nullstill],['🧨 Riv (+'+kr(u.slutt?0:refusjon)+')',()=>{LYD.spill('riv'); mine.hus.splice(mine.hus.indexOf(u),1); mine.penger+=u.slutt?0:refusjon; endret(); nullstill();}]];
   if(u.feil) l.push(['🔧 Reparer '+kr(REPARER_PRIS),()=>{mine.penger-=REPARER_PRIS; reparer(u); velgHus(u);},'ja',mine.penger<REPARER_PRIS]);
-  else if(!u.apner&&kanOppgr(u)&&u.niv<3){const p=oppgrPris(u);
+  else if(!u.apner&&!u.slutt&&kanOppgr(u)&&u.niv<3){const p=oppgrPris(u);
     l.push(['⭐ Oppgrader '+kr(p),()=>{mine.penger-=p; u.niv++; LYD.spill('bygg'); endret(); velgHus(u);},'ja',mine.penger<p]);}
   knapper(l); toast(u.apner?'🚧 '+it.navn+' åpner om '+Math.ceil((u.apner-mine.tid)/24)+' dag(er)':it.cat==='vei'||(it.cat==='pynt'&&u.id!=='benk')||it.cat==='auto'?it.navn:it.navn+' · nivå '+u.niv+' av 3');
 }
@@ -947,8 +954,9 @@ function slipp(e){
   if(!fingre.delete(e.pointerId)) return;
   klyp=0;
   if(e.type!=='pointerup'||flyttet||fingre.size) return;
-  lukk(); if(besoker) return;
+  lukk(); if(besoker){trykkFolk(e.clientX,e.clientY); return;}
   if(trykketBarn(e.clientX,e.clientY)) return;
+  if(trykkFolk(e.clientX,e.clientY)) return;
   const [x,y]=rute(e.clientX,e.clientY);
   if(spok){const [b,h]=dims(ITEM[spok.id],spok.r); if(inne(S,x,y)){spok.x=Math.min(x,S.w-b); spok.y=Math.min(y,S.h-h); plassKnapper();}}
   else if(modus==='gang') gangTrykk(x,y);
@@ -972,11 +980,12 @@ function løkke(nå){
     if(nesteKunde<=0){
       const n=aapne(S,nett(S)).filter(erButikk).length;
       const flere=1+((S.ute||{}).buss?.25:0)+((S.ute||{}).tog?.4:0)+((S.ute||{}).tivoli||0)*.1+((S.ute||{}).bad||0)*.1+(parkVirker()?.3:0);
+      const trekk=flere*sesong(mine).flere;
       const t=timen();
-      if(besoker||(t>=APNER&&t<STENGER-.5)){if(kunder.length<Math.min(60,n*4*flere)) nyKunde();}
+      if(besoker||(t>=APNER&&t<STENGER-.5)){if(kunder.length<Math.min(60,n*4*trekk)) nyKunde();}
       else if(t>=9&&t<APNER&&n&&venter<10) venter++;
       // fornøyde kunder tiltrekker flere
-      nesteKunde=Math.max(.5,4/Math.max(1,n))*(1.6-S.score/100)/flere;
+      nesteKunde=Math.max(.5,4/Math.max(1,n))*(1.6-S.score/100)/trekk;
     }
     klokkeSteg(dt); visUr(); const natt=erNatt()?1.5:1;
     trafikkSteg(dt); flyttKunder(dt); flyttVaskere(dt*natt); flyttFiksere(dt*natt); flyttVakter(dt); flyttNisser(dt); flyttKlovner(dt); flyttDyr(dt); lagSoppel(dt); flyttStjerne(dt); flyttSavnet(dt); klokke+=dt; uhell(dt); lonn(dt); LYD.folk(kunder.length); tegn();
@@ -989,6 +998,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){skrivLokal
 visPort(!godkjent);
 $('porttips').hidden=!(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone);
 $('stjerner').onclick=visStandard;
+$('ur').onclick=visSesong;
 addEventListener('load',kobleSky);
 if(!mine.t) setTimeout(()=>toast('Bygg en Narvesen ved gangen for å få de første kundene!'),600);
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

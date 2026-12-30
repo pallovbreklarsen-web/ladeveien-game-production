@@ -6,6 +6,98 @@ const erNatt=()=>{const t=timen(); return t>=23||t<9;};
 const erApent=()=>{const t=timen(); return t>=APNER&&t<STENGER;};
 const klokkeslett=t=>String(Math.floor(t)).padStart(2,'0')+':'+String(Math.floor(t%1*6))+'0';
 
+// ---------- årstider ----------
+const sesong=(s=S)=>SESONGER[Math.floor((dagen(s)-1)/SESONG_DAGER)%SESONGER.length];
+const dagerIgjen=(s=S)=>SESONG_DAGER-(dagen(s)-1)%SESONG_DAGER;
+const salgNaa=u=>{const se=sesong(mine), c=ITEM[u.id].cat; return Math.round(salg(u)*(1+(!se.cats||se.cats.includes(c)?se.bonus:0)));};
+function visSesong(){
+  const se=sesong(), i=SESONGER.indexOf(se), neste=SESONGER[(i+1)%SESONGER.length], p=el('div',undefined,'panel standard');
+  p.append(el('h3',se.ikon+' '+se.navn),el('p',se.tekst),el('p','Varer '+dagerIgjen()+' dag(er) til. Så kommer '+neste.ikon+' '+neste.navn+'.'));
+  ark('Årstid',[p]);
+}
+function emoji(x,y,tegn,px){G.save(); G.font=px+'px sans-serif'; G.textAlign='center'; G.textBaseline='alphabetic'; G.fillStyle='#000'; G.fillText(tegn,x,y); G.restore();}
+function pyntTing(x,y,se,i){ // én pyntegjenstand på bakken
+  const [a,b]=P(...snuPunkt(x,y)); ell(a,b,11,5,'#00000025'); emoji(a,b+1,se.pynt[i%se.pynt.length],i%3===0?28:21);
+}
+function pyntBak(){ // langs venstresiden, bak senteret
+  const se=sesong(); for(let y=1,i=0;y<S.h;y+=2.2,i++) pyntTing(-2.6,y,se,i);
+}
+function pyntFram(){ // ved inngangen, og lyslenker langs bakveggene
+  const se=sesong(), [ix]=inngang(S), H=S.h;
+  [[-2.6,.45],[-1.5,.5],[2.4,.5],[3.5,.45]].forEach(([dx,dy],i)=>pyntTing(ix+dx,H+dy,se,i));
+  const lenke=(ax,ay,bx,by)=>{const n=Math.ceil(Math.hypot(bx-ax,by-ay)*3); let forrige=null;
+    for(let i=0;i<=n;i++){const k=i/n, z=34-Math.abs(Math.sin(k*n/6*Math.PI))*7, p=P(...snuPunkt(ax+(bx-ax)*k,ay+(by-ay)*k),z);
+      if(forrige) strek([forrige,p],'#343a40',.8); forrige=p; sirk(p[0],p[1]+2.5,2.4,se.lys[(i+Math.floor(klokke*2))%se.lys.length]);}};
+  lenke(0,0,S.w,0); lenke(0,0,0,S.h);
+}
+function dryss(){ // snø, blader eller konfetti over hele skjermen
+  const se=sesong(); if(!se.dryss) return;
+  const d=devicePixelRatio||1; ctx.save(); ctx.setTransform(d,0,0,d,0,0);
+  const n=se.dryss==='sno'?70:35;
+  for(let i=0;i<n;i++){
+    const fart=18+(i%7)*7, x=((i*97.3+Math.sin(klokke*.8+i)*18)%VW+VW)%VW, y=(i*53.7+klokke*fart)%(VH+20)-10;
+    if(se.dryss==='sno'){ctx.fillStyle='#ffffffdd'; ctx.beginPath(); ctx.arc(x,y,1.2+(i%3),0,7); ctx.fill();}
+    else{ctx.save(); ctx.translate(x,y); ctx.rotate(klokke*(1+i%3)+i); ctx.fillStyle=se.farge[i%se.farge.length];
+      if(se.dryss==='blad'){ctx.beginPath(); ctx.ellipse(0,0,5,2.6,0,0,7); ctx.fill();} else ctx.fillRect(-3,-2,6,4); ctx.restore();}
+  }
+  ctx.restore();
+}
+// ---------- pop-up ----------
+const dagerPop=u=>Math.max(1,Math.ceil((u.slutt-(S.tid??10))/24));
+function sjekkPopup(){
+  for(const u of [...mine.hus]) if(u.slutt&&mine.tid>=u.slutt){mine.hus.splice(mine.hus.indexOf(u),1); toast('👋 '+ITEM[u.id].navn+' har pakket sammen. Takk for besøket!'); endret();}
+}
+// ---------- tankebobler: trykk på folk ----------
+let boble=null;
+const velg=l=>l[Math.random()*l.length|0];
+const SESONGPRAT={jul:['Jeg mangler julegave til svigermor …','Lukter det pepperkaker her?'],vinter:['Brr! Godt å være inne.','Jeg trenger varmere sokker.'],paske:['Hvor har påskeharen gjemt egget?','Kvikk Lunsj og appelsin!'],
+  vaar:['Endelig vår!','Jeg må ha blomster til balkongen.'],mai:['Gratulerer med dagen!','Dette blir min fjerde is i dag.'],sommer:['Det er så varmt! Is, takk.','Jeg burde vært på stranda.'],halloween:['BØ!','Knask eller knep?'],black:['70 % rabatt?! Unna vei!','Jeg trengte egentlig ikke en tredje TV.']};
+function tankeKunde(k){
+  if(k.alarm) return velg(['Du tar meg aldri!','Jeg bare låner den …','Oi. Er det vakter her?']);
+  if(k.tyv) return velg(['*plystrer uskyldig*','Ingen ser meg vel?']);
+  if(k.savn) return k.savn;
+  const r=vurder(S,aapne(S,nett(S)),k.besokt||[],k.gatt||0,kunder.length);
+  if(r.klager.length&&Math.random()<.55) return velg(r.klager);
+  const u=k.inne||k.stopp[k.i];
+  if(u&&Math.random()<.55){const navn=ITEM[u.id].navn; return k.inne?velg(['Jeg elsker '+navn+'!','Hva koster denne, mon tro?','Bare titte litt …']):'Nå skal jeg til '+navn+'.';}
+  if(Math.random()<.5) return velg(SESONGPRAT[sesong().id]);
+  return r.score>70?velg(['For et fint senter!','Her blir jeg lenge.','Jeg skal si det til alle vennene mine.']):velg(['Det kunne vært finere her.','Hmm. Helt greit, da.']);
+}
+const PERSONALPRAT=[[()=>vaskere,['Hvem sølte brus igjen?','Nyvasket gulv, ikke løp!','Pip. Gulvet er 97 % rent.']],[()=>fiksere,['Gi meg to minutter og en skiftenøkkel.','Den rulletrappen og jeg har en historie.']],
+  [()=>vakter,['Jeg følger med.','Alt rolig i sektor kaffe.']],[()=>nisser,['Ho ho ho!','Har du vært snill i år?']],[()=>klovner,['Vil du ha en ballong?','Hvorfor gikk tomaten over veien?']],
+  [()=>passere,['Har du sett en katt her?','Pus, pus, pus …']],[()=>bekjempere,['Rottene har ingen sjanse.','Jeg hører deg, lille venn.']]];
+const PARKPRAT={tivoli:['En tur til! EN TUR TIL!','Jeg tror jeg spiste for mye sukkerspinn.','Se, der er huset mitt!','Jeg er ikke redd. Bare litt.'],bad:['Vannet er deilig!','Jeg tar den bratteste sklia.','Har noen sett solkremen?','Plask!']};
+function trykkFolk(sx,sy){
+  if(spok||modus) return false;
+  const px=(sx-VW/2)/cam.z+cam.x, py=(sy-VH/2)/cam.z+cam.y, maks=Math.max(20,30/cam.z);
+  const alle=[];
+  for(const k of kunder) if(k.pos&&klokke-k.tegnet<.3) alle.push({pos:()=>k.pos,tekst:()=>tankeKunde(k),lever:()=>kunder.includes(k)});
+  const staar=v=>()=>P(...snuPunkt(v.x+.5,v.y+.5));
+  for(const [liste,replikker] of PERSONALPRAT) for(const v of liste()) if(!v.ri&&v.f===etasje) alle.push({pos:staar(v),tekst:()=>velg(replikker),lever:()=>liste().includes(v)});
+  if(stjerne&&!stjerne.ri&&stjerne.f===etasje) alle.push({pos:staar(stjerne),tekst:()=>stjerne&&stjerne.navn+': '+velg(['Ingen bilder, takk!','Kult senter dette.','Vil du ha autografen min?']),lever:()=>!!stjerne});
+  let best=null, d=maks;
+  for(const a of alle){const [x,y]=a.pos(), l=Math.hypot(x-px,y-12-py); if(l<d){d=l; best=a;}}
+  if(!best&&!etasje){ // gjestene i parkene
+    const [x,y]=rute(sx,sy);
+    for(const id of ['tivoli','bad']) if((S.ute||{})[id]){const [ux,uy,b,h]=uteRute(S,id); if(x>=ux-1&&y>=uy-1&&x<ux+b&&y<uy+h){const p=[px,py+10]; best={pos:()=>p,tekst:()=>velg(PARKPRAT[id]),lever:()=>true};}}
+  }
+  if(!best) return false;
+  boble={...best,ord:best.tekst(),til:klokke+4}; return true;
+}
+function tegnBoble(){
+  if(!boble) return;
+  if(klokke>boble.til||!boble.lever()){boble=null; return;}
+  const [x,y]=boble.pos(), s=1/Math.max(.8,cam.z);
+  G.save(); G.translate(x,y-30); G.scale(s,s); G.font='700 13px sans-serif'; G.textAlign='center'; G.textBaseline='middle';
+  const linjer=[]; let l='';
+  for(const o of boble.ord.split(' ')){const n=l?l+' '+o:o; if(G.measureText(n).width>170&&l){linjer.push(l); l=o;} else l=n;}
+  linjer.push(l);
+  const w=Math.max(...linjer.map(t=>G.measureText(t).width))+20, h=linjer.length*16+12;
+  G.fillStyle='#ffffff'; G.strokeStyle='#1f2a44'; G.lineWidth=1.5;
+  G.beginPath(); G.roundRect?G.roundRect(-w/2,-h-8,w,h,11):G.rect(-w/2,-h-8,w,h); G.fill(); G.stroke();
+  poly([[-6,-9],[0,0],[6,-9]],'#ffffff'); strek([[-6,-8],[0,0],[6,-8]],'#1f2a44',1.5);
+  G.fillStyle='#1f2a44'; linjer.forEach((t,i)=>G.fillText(t,0,-h-8+14+i*16)); G.restore();
+}
 function ferdigBygget(u){
   delete u.apner; endret();
   toast('🎀 '+ITEM[u.id].navn+' har åpnet!'); LYD.rop('nybutikk'); planleggStjerne(u);
@@ -31,13 +123,14 @@ function klokkeSteg(dt){
   mine.tid=(mine.tid??10)+dt/(erNatt()?NATT_SEK:TIME_SEK);
   const nå=timen(mine), passert=t=>for_<t&&nå>=t&&dagen(mine)===dagFor;
   for(const u of mine.hus) if(u.apner&&mine.tid>=u.apner) ferdigBygget(u);
-  if(passert(APNER)){slippInn=venter; venter=0; toast('☀️ Senteret åpner! Dag '+dagen(mine)); slippInnVinko(); endret();}
+  sjekkPopup();
+  if(passert(APNER)){slippInn=venter; venter=0; const se=sesong(mine); toast(se.id!==mine.sesongSett?se.ikon+' Ny årstid: '+se.navn+'!':'☀️ Senteret åpner! Dag '+dagen(mine)); mine.sesongSett=se.id; slippInnVinko(); endret();}
   if(passert(STENGER)){stengesenteret(); endret();}
   if(passert(STENGER+.8)){kunder=[];}
   if(slippInn>0&&Math.random()<dt*3){nyKunde(); slippInn--;}
 }
 function visUr(){
-  const t=timen(), tekst=(erNatt()?'🌙':t<APNER?'🌅':t<STENGER?'☀️':'🌆')+' '+klokkeslett(t)+' · Dag '+dagen()+' · '+(erApent()?'Åpent':t>=9&&t<APNER?'Åpner 10':'Stengt');
+  const t=timen(), tekst=(erNatt()?'🌙':t<APNER?'🌅':t<STENGER?'☀️':'🌆')+' '+klokkeslett(t)+' · Dag '+dagen()+' · '+(erApent()?'Åpent':t>=9&&t<APNER?'Åpner 10':'Stengt')+' · '+sesong().ikon+' '+sesong().navn;
   if(tekst!==urTekst){urTekst=tekst; document.getElementById('ur').textContent=tekst;}
 }
 // mørket legges over hele bildet om kvelden og natten

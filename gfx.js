@@ -270,6 +270,17 @@ function menytavle(i,j,len,varer){ // lysende meny høyt på bakveggen
   for(let t=.16,k=0;t<len-.08;t+=.32,k++) vare(i+t,j,27,varer[k%varer.length],fargevalg(k));
 }
 const rad=(fra,til,steg)=>{const r=[]; for(let v=fra;v<=til+1e-6;v+=steg) r.push(v); return r;};
+// de smale konseptene: hyller fulle av én ting, en kjempeutgave på sokkel og en ekspeditør
+const SMAL=Object.fromEntries(['sokk','and','pickle','kaktus','paraply','knapp','brunost','regn','stein','magnet','slim','sukkerlab','loppis','sneaker','selfie'].map(k=>[k,1]));
+function smalInne(it,b,h,add){
+  const t=it.ikon;
+  add(.1,.1,()=>{for(const z of [9,21]){boks(.15,.05,z,b-.3,.16,2,'#c0843f'); for(let x=.3;x<b-.2;x+=.34) emoji(...P(x,.2,z+3),t,10);}});
+  add(.05,h/2,()=>{for(const z of [9,21]){boks(.05,.35,z,.16,h-.6,2,'#a86f30'); for(let y=.5;y<h-.3;y+=.34) emoji(...P(.2,y,z+3),t,10);}});
+  add(b*.55,h*.55,()=>{const x=b*.52,y=h*.55; disk(x-.34,y-.34,.68,.68,8,it.farge,['boker'],0,.9); const [px,py]=P(x,y,10); ell(px,py,15,7,'#ffffffaa'); emoji(px,py+1,t,27);});
+  add(b-.4,h-.6,()=>person(...P(b-.4,h*.45),it.farge,0,it.id.length));
+  add(b*.3,h-.25,()=>{boks(.2,h-.45,0,.7,.28,9,'#d9a066'); emoji(...P(.4,h-.3,9),t,11); emoji(...P(.72,h-.3,9),t,11);});
+  if(it.cat==='popup') add(b-.15,h-.15,()=>{const [x,y]=P(b-.2,h-.2); strek([[x,y],[x,y-26]],'#495057',1.5); ell(x,y-32,6,8,'#ff6b6b'); ell(x+9,y-27,5,6.5,'#ffd43b'); strek([[x,y-12],[x+9,y-21]],'#868e96',.7);});
+}
 function innredning(it,b,h){
   const c=it.cat, id=it.id, n=id.length, ting=[]; const add=(i,j,f)=>ting.push({d:i+j,f});
   if(id==='info'){
@@ -311,6 +322,7 @@ function innredning(it,b,h){
   }
   const kass=()=>add(b-.5,h-.3,()=>kasse(b-.78,h-.36));
   if(c==='moro'){ moroInne(id,b,h,n,add); return ting.sort((p,q)=>p.d-q.d); }
+  if(SMAL[id]){ smalInne(it,b,h,add); return ting.sort((p,q)=>p.d-q.d); }
   if(id==='vinkjeller'){
     // mursteinsvegger, vinreoler, fat, smaksbord og levende lys
     const stein=(i,j,langs)=>{for(let r=0;r<4;r++) for(let k=0;k<(langs==='i'?b:h)*3;k++){const s=k/3+(r%2)*.16; if(s>(langs==='i'?b:h)-.3) continue; const z=3+r*7; strek(langs==='i'?[P(s,.01,z),P(s+.24,.01,z)]:[P(.01,s,z),P(.01,s+.24,z)],'#5d4f43',1);}};
@@ -644,6 +656,7 @@ function symbol(it,x,y){
   else if(id==='tann'){ell(x,y-2,5,4,it.farge); form([[x-4.5,y-1],[x-2.5,y+6],[x-.6,y+1],[x+.6,y+1],[x+2.5,y+6],[x+4.5,y-1]],it.farge);}
   else if(id==='fysio'){sirk(x,y-5,2.2,it.farge); strek([[x-5,y-3],[x,y],[x+5,y-4]],it.farge,1.8); strek([[x,y],[x-3,y+6]],it.farge,1.8); strek([[x,y],[x+4,y+5]],it.farge,1.8);}
   else if(c==='wc'){for(const d of [-3,3]){sirk(x+d,y-3.6,1.6,it.farge); rekt(x+d-1.6,y-1.6,3.2,6,it.farge);}}
+  else if(SMAL[id]) emoji(x,y+4.5,it.ikon,12);
   else{
     const [v,f,dy]=({narvesen:['polse',null,3],deli:['croissant',null,3],espresso:['kopp','#ffffff',4],peppes:['pizza',null,3],mcd:['burger',null,4],bk:['pommes',null,4.5],
       seven:['brus','#e5631c',4.5],subway:['baguett',null,4],starbucks:['kopp','#ffffff',4],dunkin:['smultring',null,4.5],kfc:['kylling',null,4.5],dominos:['pizza',null,3],lidl:['brod',null,4],
@@ -654,6 +667,7 @@ function symbol(it,x,y){
   }
 }
 function skilt(it,niv,b,h){
+
   const [sx,sy]=P(0,0,41), midt=sx+(b-h)*TW/8, rund=['kafe','kiosk','blom','pleie','leker','moro'].includes(it.cat), stor=['mat','sport','hjem'].includes(it.cat);
   G.font=(it.cat==='klar'?'600 ':'800 ')+'11.5px ui-rounded,-apple-system,system-ui,sans-serif'; G.textAlign='left'; G.textBaseline='middle';
   const tw=G.measureText(it.navn).width, W=tw+30, H=20, x=midt-W/2, y=sy-13;
@@ -684,7 +698,7 @@ function sprite(u,dorside,dorpos){
     if(u.id==='benk') benk(.5,.5,u.niv); else if(u.id==='blomst') blomster(.5,.5); else if(u.id==='ballong') ballonger(.5,.5); else if(u.id==='tre'){boks(.22,.22,0,.56,.56,4,'#c9b79c'); tre(.5,.5);} else fontene(0,0);
   }else{
     // gulv med teppe i midten
-    const [g1,g2,t1]={mat:['#fdf1d6','#f8e6bd','#9fd39a'],klar:['#ffd9d6','#fbc9c8','#c96f73'],kafe:['#f7e0c3','#efd1ab','#d98e6a'],kiosk:['#fff0c9','#fbe3a8','#f4a261'],sport:['#cdeee2','#b7e3d4','#4f9fcf'],dyr:['#e5f4c9','#d6ecaf','#8cc0a0'],hjem:['#eadcf7','#ddcbf0','#a98bd0'],wc:['#e3f4fb','#cde9f6','#a9d6ea'],blom:['#eef8e4','#e0f0d0','#f4b6c8'],tech:['#f4f5f7','#e8eaee','#c9d1dc'],nisje:['#e9dcc3','#ddceb0','#8d6e4f'],leker:['#fff3b8','#ffe989','#f28482'],pleie:['#fbe7ef','#f5d5e2','#c78fa9'],helse:['#eefaf8','#ddf2ef','#9fd6cd'],kino:['#4a1f2b','#431b26','#8f1d2c'],spillhall:['#2d2557','#271f4b','#4c3aa0'],karaoke:['#3b1747','#32123d','#7b2d8e'],bowling:['#d9b382','#d0a873','#c49a63'],casino:['#6e1423','#63101f','#9b1b30']}[u.id==='vinkjeller'?'vin':it.cat==='moro'?u.id:it.cat]||['#5c3d29','#503422','#3b2317'];
+    const [g1,g2,t1]={mat:['#fdf1d6','#f8e6bd','#9fd39a'],klar:['#ffd9d6','#fbc9c8','#c96f73'],kafe:['#f7e0c3','#efd1ab','#d98e6a'],kiosk:['#fff0c9','#fbe3a8','#f4a261'],sport:['#cdeee2','#b7e3d4','#4f9fcf'],dyr:['#e5f4c9','#d6ecaf','#8cc0a0'],hjem:['#eadcf7','#ddcbf0','#a98bd0'],wc:['#e3f4fb','#cde9f6','#a9d6ea'],blom:['#eef8e4','#e0f0d0','#f4b6c8'],tech:['#f4f5f7','#e8eaee','#c9d1dc'],nisje:['#e9dcc3','#ddceb0','#8d6e4f'],popup:['#ffe3ec','#ffd0e0','#ff6b9d'],leker:['#fff3b8','#ffe989','#f28482'],pleie:['#fbe7ef','#f5d5e2','#c78fa9'],helse:['#eefaf8','#ddf2ef','#9fd6cd'],kino:['#4a1f2b','#431b26','#8f1d2c'],spillhall:['#2d2557','#271f4b','#4c3aa0'],karaoke:['#3b1747','#32123d','#7b2d8e'],bowling:['#d9b382','#d0a873','#c49a63'],casino:['#6e1423','#63101f','#9b1b30']}[u.id==='vinkjeller'?'vin':it.cat==='moro'?u.id:it.cat]||['#5c3d29','#503422','#3b2317'];
     poly(flate(0,0,b,h),g1);
     for(let i=0;i<b*3;i++) for(let j=0;j<h*3;j++) if((i+j)%2) poly(flate(i/3,j/3,1/3,1/3),g2);
     poly(flate(.3,.45,b-.6,h-.65),t1,'#ffffffcc',2); poly(flate(.42,.57,b-.84,h-.89),null,'#ffffff80',1);
@@ -1183,6 +1197,21 @@ function vasker(x,y,fase,vasking){
 }
 
 // ---------- fornøyelsespark og badeland ----------
+// parkene holder åpent lenger enn senteret, så det nesten alltid er liv der
+const parkApen=()=>{const t=timen(); return t>=8&&t<23;};
+function badegjest(x,y,farge,fase,pose){ // skjermkoordinater for føttene
+  const s=fase?Math.sin(fase)*2.6:0, hud=HUD[pose%HUD.length], har=HAR[pose%HAR.length], jente=pose%2===0;
+  const l=(x1,y1,x2,y2,c,w)=>{G.strokeStyle=c; G.lineWidth=w; G.beginPath(); G.moveTo(x1,y1); G.lineTo(x2,y2); G.stroke();};
+  G.lineCap='round'; ell(x,y,6.8,3.2,'#1e2a5030');
+  l(x-2,y-7,x-2+s,y-1,hud,2.8); l(x+2,y-7,x+2-s,y-1,hud,2.8);
+  if(jente) ell(x,y-17,7,8.4,har);
+  l(x-4,y-12.5,x-6.5-s*.4,y-7.5,hud,2.3); l(x+4,y-12.5,x+6.5+s*.4,y-7.5,hud,2.3);
+  poly([[x-4.2,y-13],[x+4.2,y-13],[x+4.4,y-6],[x-4.4,y-6]],jente?farge:hud);
+  rekt(x-4.5,y-8.4,9,3.4,farge);
+  sirk(x,y-19,5.8,hud); G.fillStyle=har; G.beginPath(); G.arc(x,y-20,5.9,Math.PI,0); G.fill();
+  sirk(x-2,y-18.6,.8,'#2b2036'); sirk(x+2,y-18.6,.8,'#2b2036'); l(x-1.5,y-16,x+1.5,y-16,'#a0453a',.9);
+  if(pose%5===0){ell(x,y-9,8,3.6,'#ffd43b'); ell(x,y-9.6,4.6,1.7,farge);}   // badering
+}
 // felles tegneflate: alt plasseres som andeler av tomta og sorteres bakfra og fram
 function tomtFlate(t){
   const B=t.b, H=t.h, X=f=>t.x+f*B, Y=f=>t.y+f*H, ting=[];
@@ -1190,7 +1219,12 @@ function tomtFlate(t){
   const F={B,H,X,Y,pkt,
     legg:(fx,fy,f,ekstra=0)=>ting.push({k:X(fx)+Y(fy)+ekstra,f}),
     kl:(fx,fy,z,b,h,hz,farge)=>boks(X(fx)-b/2,Y(fy)-h/2,z,b,h,hz,farge),
-    folk:(fx,fy,z,farge,fase,pose,s=.62)=>{if(!erApent())return; const [x,y]=pkt(fx,fy,z); G.save(); G.translate(x,y); G.scale(s,s); person(0,0,farge,fase,pose); G.restore();},
+    folk:(fx,fy,z,farge,fase,pose,s=.62,figur=person)=>{if(!parkApen())return; const [x,y]=pkt(fx,fy,z); G.save(); G.translate(x,y); G.scale(s,s); figur(0,0,farge,fase,pose); G.restore();},
+    // gjester som går fram og tilbake mellom to punkter
+    gaende:(ruter,klokke,figur,s=.9)=>ruter.forEach(([ax,ay,bx,by],i)=>{const u=(klokke*(.07+(i%3)*.02)+i*.37)%2, k=u<1?u:2-u, fx=ax+(bx-ax)*k, fy=ay+(by-ay)*k;
+      F.legg(fx,fy,()=>F.folk(fx,fy,0,REGNBUE[(i*5+2)%6],klokke*9+i,i+1,i%4===3?s*.72:s,figur));}),
+    // kø: folk på rekke og rad som tripper
+    ko:(fx,fy,dx,dy,n,klokke,figur,s=.82)=>{for(let i=0;i<n;i++){const a=fx+dx*i, b=fy+dy*i; F.legg(a,b,()=>F.folk(a,b,Math.max(0,Math.sin(klokke*3+i*1.7))*1.5,REGNBUE[(i*2+1)%6],0,i+3,i%3===1?s*.72:s,figur),.05);}},
     disk:(fx,fy,rx,ry,z,farge,kant,lw)=>poly([...Array(24).keys()].map(i=>{const v=i*Math.PI/12; return pkt(fx+Math.cos(v)*rx/B,fy+Math.sin(v)*ry/H,z);}),farge,kant,lw),
     tegn:()=>ting.sort((a,b)=>a.k-b.k).forEach(o=>o.f()),
     gjerde:(farger)=>{ for(let i=0;i<=16;i++){const f=i/16; for(const [fx,fy] of [[f,0],[0,f],[1,f],[f,1]]){ if(fy===1&&f>.4&&f<.6) continue; F.legg(fx,fy,()=>{F.kl(fx,fy,0,.07,.07,14,farger[i%farger.length]);});}}
@@ -1230,9 +1264,15 @@ function tivoli(t,klokke){
       .forEach(c=>{kl(c.fx,c.fy,3,.38,.3,8,REGNBUE[c.i]); folk(c.fx,c.fy,9,'#f4a261',0,c.i,.42);});},-.3);
   if(niv>1) pariserhjul(F,klokke);
   if(niv>2) bergbane(F,klokke);
+  // mange besøkende: gående, kø ved karusellen og de andre tingene
+  F.gaende([[.05,.93,.36,.9],[.64,.93,.96,.9],[.32,.76,.68,.8],[.04,.4,.3,.42],[.72,.34,.96,.4],[.35,.12,.7,.08],[.44,.98,.56,.7],[.66,.55,.76,.74],[.34,.62,.3,.8],[.72,.12,.95,.22]].slice(0,6+niv*2),klokke,person);
+  F.ko(.36,.66,-.035,.035,5,klokke,person);
+  F.ko(.83,.66,-.045,0,3,klokke,person);
+  if(niv>1) F.ko(.36,.24,.04,.012,5,klokke,person);
+  if(niv>2) F.ko(.66,.62,.04,-.02,5,klokke,person);
   // folk og ballonger
   for(const [i,fx0,fy0] of [[0,.36,.82],[1,.62,.86],[2,.7,.66],[3,.34,.34],[4,.52,.72]]){const fx=fx0+Math.sin(klokke*.5+i*2)*.05, fy=fy0+Math.cos(klokke*.4+i)*.04;
-    legg(fx,fy,()=>{folk(fx,fy,0,REGNBUE[(i+2)%6],klokke*8+i,i+1); if(i%2&&erApent()){const [x,y]=pkt(fx,fy,16); strek([[x+5,y],[x+10,y-22]],'#666',.7); ell(x+10,y-28,5,6.5,REGNBUE[i]);}});}
+    legg(fx,fy,()=>{folk(fx,fy,0,REGNBUE[(i+2)%6],klokke*8+i,i+1,.9); if(i%2&&parkApen()){const [x,y]=pkt(fx,fy,16); strek([[x+5,y],[x+10,y-22]],'#666',.7); ell(x+10,y-28,5,6.5,REGNBUE[i]);}});}
   F.tegn();
   // inngangsportal
   for(const f of [.4,.6]){kl(f,1,0,.16,.16,46,'#c92a2a'); const [x,y]=pkt(f,1,52); sirk(x,y,5,'#ffd43b');}
@@ -1267,7 +1307,7 @@ function bergbane(F,klokke){
   for(let n=0;n<4;n++){const s=(s0-n*.022+1)%1, p=punkt(s);
     legg(p.fx,p.fy,()=>{const [x,y]=sporY(p,4), [x2,y2]=sporY(punkt((s+.012)%1),4), v=Math.atan2(y2-y,x2-x);
       G.save(); G.translate(x,y); G.rotate(Math.abs(v)>Math.PI/2?v+Math.PI:v); rekt(-10,-7,20,11,n===0?'#ffd43b':'#e03131'); rekt(-10,-7,20,3,'#ffffffaa'); sirk(-6,5,2.6,'#212529'); sirk(6,5,2.6,'#212529');
-      if(erApent()){for(const d of [-4,4]){sirk(d,-11,3.6,'#ffd8b5'); strek([[d-2,-10],[d-5,-18]],'#ffd8b5',1.6); strek([[d+2,-10],[d+5,-18]],'#ffd8b5',1.6);}} G.restore();},.15);}
+      if(parkApen()){for(const d of [-4,4]){sirk(d,-11,3.6,'#ffd8b5'); strek([[d-2,-10],[d-5,-18]],'#ffd8b5',1.6); strek([[d+2,-10],[d+5,-18]],'#ffd8b5',1.6);}} G.restore();},.15);}
 }
 function badeland(t,klokke){
   const niv=(S.ute||{}).bad||1, F=tomtFlate(t), {X,Y,B,H,pkt,legg,kl,folk,disk}=F;
@@ -1278,22 +1318,26 @@ function badeland(t,klokke){
   const basseng=(fx,fy,rx,ry)=>{disk(fx,fy,rx+.18,ry+.18,2,'#f8f9fa','#ced4da',1.5); disk(fx,fy,rx,ry,3,'#22b8cf','#0b7285',2); disk(fx,fy,rx*.65,ry*.65,3,'#3bc9db'); bolger(fx,fy,rx,ry);};
   // hovedbasseng med badende
   basseng(.58,.7,2.4,1.45);
-  [...Array(5).keys()].forEach(i=>{const fx=.58+Math.cos(klokke*.35+i*1.3)*(1+i*.22)/B, fy=.7+Math.sin(klokke*.5+i*2)*(.4+i*.16)/H; legg(fx,fy,()=>{if(!erApent())return; const [x,y]=pkt(fx,fy,4); ell(x,y+1,9,4,'#ffffff99'); if(i===1) ell(x,y,11,5.5,'#ff6b6b'); sirk(x,y-4,4.6,'#ffd8b5'); ell(x,y-7,4.8,2.6,['#5c3d2e','#e8b923','#212529'][i%3]); strek([[x-7,y-1],[x-3,y-4]],'#ffd8b5',2);});});
+  [...Array(8+niv*2).keys()].forEach(i=>{const fx=.58+Math.cos(klokke*(i%2?.35:-.25)+i*1.3)*(.6+(i%5)*.36)/B, fy=.7+Math.sin(klokke*.5+i*2)*(.3+(i%4)*.27)/H; legg(fx,fy,()=>{if(!parkApen())return; const [x,y]=pkt(fx,fy,4); ell(x,y+1,9,4,'#ffffff99'); if(i===1) ell(x,y,11,5.5,'#ff6b6b'); sirk(x,y-4,4.6,'#ffd8b5'); ell(x,y-7,4.8,2.6,['#5c3d2e','#e8b923','#212529'][i%3]); strek([[x-7,y-1],[x-3,y-4]],'#ffd8b5',2);});});
   legg(.72,.72,()=>{const [x,y]=pkt(.72+Math.sin(klokke*.3)*.04,.74,5); ell(x,y,13,6,'#f783ac'); strek([[x+8,y-2],[x+12,y-18]],'#f783ac',4); sirk(x+12,y-19,4,'#f783ac'); poly([[x+15,y-20],[x+21,y-17],[x+15,y-16]],'#ffa94d');});
   // parasoller og solsenger
   for(const [fx,fy,f] of [[.1,.62,'#e03131'],[.1,.8,'#f59f00'],[.93,.5,'#1c7ed6'],[.3,.93,'#2f9e44']]) legg(fx,fy,()=>{kl(fx+.03,fy,0,.7,.3,5,'#ffffff'); kl(fx+.06,fy,5,.22,.3,4,f);
     strek([pkt(fx-.02,fy,0),pkt(fx-.02,fy,34)],'#868e96',2); const [x,y]=pkt(fx-.02,fy,34); for(let i=0;i<8;i++) poly([[x,y-9],[x+Math.cos(i*.785)*19,y+Math.sin(i*.785)*9],[x+Math.cos((i+1)*.785)*19,y+Math.sin((i+1)*.785)*9]],i%2?'#fff':f);
-    folk(fx+.07,fy+.03,0,f,0,3,.5);});
+    folk(fx+.07,fy+.03,0,f,0,(fx*20|0)+1,.8,badegjest);});
   const palme=(fx,fy,s=1)=>legg(fx,fy,()=>{strek([pkt(fx,fy,0),pkt(fx+.012,fy,26*s),pkt(fx+.008,fy,48*s)],'#a7682f',5); const [x,y]=pkt(fx+.008,fy,48*s);
     for(let i=0;i<6;i++){const v=i*1.047+.4; strek([[x,y],[x+Math.cos(v)*14*s,y+Math.sin(v)*7*s-7*s],[x+Math.cos(v)*24*s,y+Math.sin(v)*12*s]],'#2f9e44',4);} sirk(x,y,3.5,'#7a4a21');});
   palme(.95,.93); palme(.06,.95,.85); if(niv>1) palme(.94,.08); 
+  // badegjester rundt bassenget, og badevakt
+  F.gaende([[.2,.95,.5,.97],[.62,.97,.9,.94],[.16,.45,.18,.7],[.4,.44,.62,.46],[.9,.62,.93,.88],[.3,.38,.12,.42],[.7,.42,.92,.34],[.45,.95,.14,.9],[.55,.06,.82,.08],[.04,.3,.1,.5]].slice(0,6+niv*2),klokke,badegjest);
+  F.ko(.34,.48,.04,-.012,4,klokke,badegjest);
+  legg(.9,.72,()=>{for(const d of [-.012,.012]) strek([pkt(.9+d,.72,0),pkt(.9,.72,26)],'#f8f9fa',3); kl(.9,.72,26,.4,.4,4,'#e03131'); folk(.9,.72,30,'#e03131',0,4,.8,badegjest);});
   // sklier: rør satt sammen av biter, så de sorteres riktig mot tårnet
   const sklie=(vei,farge,mork,fart,ant=2)=>{
     const N=48, p=[...Array(N+1).keys()].map(i=>vei(i/N));
     for(let i=0;i<N;i++){const a=p[i], b=p[i+1];
       legg((a[0]+b[0])/2,(a[1]+b[1])/2,()=>{ if(i%8===4&&a[2]>16) strek([pkt(a[0],a[1],0),pkt(...a)],'#adb5bd',3);
         const A=pkt(...a), C=pkt(...b); strek([A,C],mork,13); strek([A,C],farge,9); strek([[A[0],A[1]-1],[C[0],C[1]-1]],'#c5f6fa',3);},a[2]*.001);}
-    if(erApent()) for(let n=0;n<ant;n++){const s=(klokke*fart+n/ant)%1, [a,b,c]=vei(s); legg(a,b,()=>{const [x,y]=pkt(a,b,c+6); ell(x,y+4,7,3.5,'#ffd43b'); sirk(x,y-3,4.4,'#ffd8b5'); strek([[x-3,y-2],[x-8,y-9]],'#ffd8b5',1.8); strek([[x+3,y-2],[x+8,y-9]],'#ffd8b5',1.8);},.4);}
+    if(parkApen()) for(let n=0;n<ant+1;n++){const s=(klokke*fart+n/(ant+1))%1, [a,b,c]=vei(s); legg(a,b,()=>{const [x,y]=pkt(a,b,c+6); ell(x,y+4,7,3.5,'#ffd43b'); sirk(x,y-3,4.4,'#ffd8b5'); strek([[x-3,y-2],[x-8,y-9]],'#ffd8b5',1.8); strek([[x+3,y-2],[x+8,y-9]],'#ffd8b5',1.8);},.4);}
     const [a,b]=p[N]; legg(a,b,()=>{for(let i=0;i<7;i++){const k=(klokke*2+i/7)%1, [x,y]=pkt(a,b,3); sirk(x+Math.cos(i*.9)*14*k,y+Math.sin(i*.9)*7*k-12*Math.sin(k*Math.PI),2.2,'#e3fafc');}},.3);
   };
   const tarn=(fx,fy,hz,farge,tak)=>legg(fx,fy,()=>{
@@ -1303,7 +1347,7 @@ function badeland(t,klokke){
     for(const [dx,dy] of [[-.45,-.45],[.45,-.45],[-.45,.45],[.45,.45]]) strek([P(X(fx)+dx,Y(fy)+dy,hz+5),P(X(fx)+dx,Y(fy)+dy,hz+30)],'#495057',2);
     const top=P(X(fx),Y(fy),hz+48), h=(dx,dy)=>P(X(fx)+dx,Y(fy)+dy,hz+30);
     poly([h(-.55,-.55),h(.55,-.55),top],tone(tak,.7)); poly([h(-.55,-.55),h(-.55,.55),top],tone(tak,.8)); poly([h(.55,-.55),h(.55,.55),top],tone(tak,.9)); poly([h(-.55,.55),h(.55,.55),top],tak);
-    folk(fx,fy,hz+5,'#f97316',0,2,.55);},.1);
+    for(const [n,dx,dy] of [[0,-.25,.2],[1,.05,.25],[2,.3,.05]]) folk(fx+dx/B,fy+dy/H,hz+5,REGNBUE[n*2],0,n+2,.66,badegjest);},.1);
   const jevn=k=>k*k*(3-2*k);
   if(niv===1){ // liten sklie
     tarn(.3,.55,34,'#ffa94d','#e8590c');
