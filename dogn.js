@@ -131,6 +131,104 @@ function boothArk(){
   const luke=el('div',undefined,'luke'); luke.append(c);
   ark('📸 Photobooth',[luke,ny,el('p',n+' av '+BILDER.length+' bildetyper. Oppgrader butikkene til nivå 2 for flere.')]);
 }
+// ---------- navneskiltet foran inngangen ----------
+const SKILT=[
+  {navn:'Vanlig',ikon:'🪧',pris:0,lvl:1},
+  {navn:'Gull',ikon:'🥇',pris:15000,lvl:3},
+  {navn:'Diamant',ikon:'💎',pris:40000,lvl:6},
+  {navn:'Blinkende',ikon:'🌟',pris:90000,lvl:9}];
+let skiltFlate=null;
+function tegnSkilt(){
+  skiltFlate=null;
+  const navn=String(S.senter||'').slice(0,24); if(etasje||!navn) return;
+  const niv=S.skilt||0, [dx,dy]=inngang(S), fot=a=>P(...snuPunkt(dx+a,dy+1.5));
+  const [mx,my]=fot(.5), H=26; let y;
+  G.save(); G.font='900 '+(niv?15:14)+'px ui-rounded,-apple-system,system-ui,sans-serif'; G.textAlign='center'; G.textBaseline='middle';
+  const W=Math.max(90,G.measureText(navn).width+34), x=mx-W/2;
+  y=my-60-W/4;                                                                    // høyt nok til at begge stolpene synes
+  skiltFlate={x,y:y-10,w:W,h:H+20};
+  const [ax,ay]=fot(0), [bx,by]=fot(1), helning=(by-ay)/(bx-ax);                 // bakken skrår som i resten av kartet
+  for(const px of [x+9,x+W-9]){const py=my+(px-mx)*helning; strek([[px,py],[px,y+H-2]],niv?'#b8860b':'#495057',4); ell(px,py,6,3,'#343a40');}
+  const boks_=(a,b,c,d,r)=>{G.beginPath(); G.roundRect?G.roundRect(a,b,c,d,r):G.rect(a,b,c,d);};
+  const farger=[['#2b3a55','#1f2a37','#ffffff','#ffd166'],['#ffe9a3','#c9961a','#4a3200','#fff6c8'],['#f4fdff','#9fd8ef','#0b4668','#ffffff'],['#4a1486','#1d0b3f','#ffffff','#ff2bd6']][niv];
+  if(niv===3){G.shadowColor=['#ff2bd6','#22e6ff','#ffd23f'][Math.floor(klokke*3)%3]; G.shadowBlur=22;}
+  const g=G.createLinearGradient(0,y,0,y+H); g.addColorStop(0,farger[0]); g.addColorStop(1,farger[1]);
+  G.fillStyle=g; boks_(x,y,W,H,8); G.fill(); G.shadowBlur=0; G.lineWidth=2.5; G.strokeStyle=farger[3]; G.stroke();
+  G.fillStyle=farger[2]; G.fillText(navn,mx,y+H/2+1);
+  if(niv===1){ // gullkuler og krone
+    for(const a of [x+7,x+W-7]) sirk(a,y+H/2,3,'#fff3b0');
+    poly([[mx-13,y-1],[mx-15,y-13],[mx-6,y-6],[mx,y-16],[mx+6,y-6],[mx+15,y-13],[mx+13,y-1]],'#ffd43b','#8a5a00',1);
+  }else if(niv===2){ // diamanter og glimt
+    diamant(mx,y-7,9,'#66d9e8'); for(const a of [x+2,x+W-2]) diamant(a,y+2,6,'#a5d8ff');
+    for(let i=0;i<4;i++) if(Math.sin(klokke*3+i*1.7)>.4) glimt(x+W*(.12+.25*i),y+(i%2?H+2:-3),5);
+  }else if(niv===3){ // løpende lyspærer og stjerner
+    const n=Math.floor(W/9), F=['#fff3a0','#ff2bd6','#22e6ff'], t=Math.floor(klokke*6);
+    for(let i=0;i<=n;i++) for(const [yy,r] of [[y,0],[y+H,1]]) sirk(x+4+i*(W-8)/n,yy,2.2,F[(i+t+r)%3]);
+    for(const [a,d] of [[mx-18,0],[mx,1],[mx+18,2]]) emoji(a,y-6-Math.abs(Math.sin(klokke*4+d))*4,'⭐',d===1?13:10);
+  }
+  G.restore();
+}
+function trykkSkilt(sx,sy){
+  if(besoker||spok||modus||!skiltFlate) return false;
+  const x=(sx-VW/2)/cam.z+cam.x, y=(sy-VH/2)/cam.z+cam.y, f=skiltFlate;
+  if(x<f.x||y<f.y||x>f.x+f.w||y>f.y+f.h) return false;
+  skiltArk(); return true;
+}
+function skiltArk(){
+  const naa=mine.skilt||0, l=nivaa(mine.poeng);
+  const ut=[el('p','Skiltet viser «'+(mine.senter||'')+'» foran inngangen. Navnet endrer du under Venner.')];
+  SKILT.forEach((s,i)=>{
+    const b=el('button',s.ikon+' '+s.navn+' · '+(i<=naa?(i===naa?'✅ i bruk':'eid'):l<s.lvl?'🔒 nivå '+s.lvl:kr(s.pris)),'knapp'+(i===naa+1?' bla':''));
+    b.disabled=i!==naa+1||l<s.lvl||mine.penger<s.pris;
+    b.onclick=()=>{mine.penger-=s.pris; mine.skilt=i; LYD.spill('bygg'); endret(); lukk(); toast(s.ikon+' Nytt skilt: '+s.navn+'!');};
+    ut.push(b);
+  });
+  ark('🪧 Skilt',ut);
+}
+// ---------- skolekorpset: leies inn, marsjerer i gangene så lenge musikken varer ----------
+const KORPS={pris:2500,lvl:2,tid:50,medlemmer:7};
+let korps=null;
+function leiKorps(){
+  if(korps||mine.penger<KORPS.pris) return;
+  mine.penger-=KORPS.pris; const [x,y]=inngang(mine);
+  korps={igjen:KORPS.tid,x,y,f:0,sti:[],fase:0,spor:[[x,y]]};
+  LYD.foran('korps'); endret(); toast('🎺 Skolekorpset marsjerer inn!');
+}
+function flyttKorps(dt){
+  if(!korps) return;
+  if((korps.igjen-=dt)<=0){korps=null; toast('👏 Korpset takker for seg. Applaus!'); return;}
+  const n=nett(S);
+  if(!korps.sti.length){ // velg den fjerneste av noen tilfeldige ruter, så korpset får gått langt
+    const alle=Object.keys(n.dist).filter(k=>k.startsWith('0,')), avst=k=>{const [,x,y]=k.split(',').map(Number); return Math.abs(x-korps.x)+Math.abs(y-korps.y);};
+    const mal=[0,1,2,3].map(()=>velg(alle)).filter(Boolean).sort((a,b)=>avst(b)-avst(a))[0];
+    if(mal) korps.sti=ruteTil(korps,n,mal)||[];
+  }
+  if(korps.sti.length) gaaSti(korps,dt,1.15,n);
+  korps.fase+=dt*9;
+  const s=korps.spor, [a,b]=s[0];
+  if(Math.hypot(korps.x-a,korps.y-b)>.08){s.unshift([korps.x,korps.y]); if(s.length>90) s.pop();}
+}
+function korpsFolk(){ // medlemmene går etter hverandre i sporet til tamburmajoren
+  if(!korps) return [];
+  const ut=[{x:korps.x+.5,y:korps.y+.5,nr:0,fase:korps.fase}]; let bak=.5, l=0, forrige=[korps.x,korps.y];
+  for(const p of korps.spor){
+    l+=Math.hypot(p[0]-forrige[0],p[1]-forrige[1]); forrige=p;
+    while(l>=bak&&ut.length<KORPS.medlemmer){ut.push({x:p[0]+.5,y:p[1]+.5,nr:ut.length,fase:korps.fase+ut.length*1.6}); bak+=.5;}
+  }
+  return ut;
+}
+function korpsist(x,y,fase,nr){
+  const gull='#ffd43b';
+  person(x,y,nr===0?'#1d3557':'#c1121f',fase,4);
+  rekt(x-4,y-29,8,6,nr===0?'#f8f9fa':'#1d3557'); rekt(x-5,y-23.5,10,1.6,'#212529'); sirk(x,y-30,1.8,gull);        // lue med dusk
+  strek([[x-3,y-14],[x+3,y-8]],gull,1.3);
+  if(nr===0){const s=Math.sin(fase*.8)*4; strek([[x+7,y-8],[x+9+s,y-30]],'#adb5bd',1.6); sirk(x+9+s,y-31,2.6,gull);}
+  else if(nr===1){const v=Math.sin(fase*.7)*2; strek([[x+7,y-4],[x+7,y-34]],'#6f4e37',1.4); poly([[x+7,y-34],[x+22,y-32+v],[x+22,y-23+v],[x+7,y-25]],'#e03131'); rekt(x+11,y-32,3,8,'#ffffff'); rekt(x+8,y-29.5,13,3,'#ffffff'); rekt(x+12,y-32,1.4,8,'#1d3557'); rekt(x+8,y-28.6,13,1.3,'#1d3557');}
+  else if(nr%3===2){strek([[x+2,y-17],[x+13,y-18]],gull,2.4); ell(x+14,y-18,2,3.5,'#e6b800'); strek([[x+6,y-17],[x+6,y-20]],gull,1.2);}   // trompet
+  else if(nr%3===0){ell(x+7,y-9,6,5,'#f8f9fa'); rekt(x+1,y-9,12,6,'#c1121f'); ell(x+7,y-9,6,2.6,'#f1f3f5'); const s=Math.sin(fase*2)*3; strek([[x+1,y-16],[x+6,y-10+s]],'#6f4e37',1); strek([[x+13,y-16],[x+8,y-10-s]],'#6f4e37',1);}   // tromme
+  else{strek([[x+3,y-8],[x+9,y-14],[x+8,y-24]],'#e6b800',3.5); ell(x+8,y-27,6,4,gull); ell(x+8,y-27,3,2,'#8a5a00');}   // tuba
+  if(nr%2===0){const f=(klokke*.9+nr*.3)%1; G.save(); G.globalAlpha=1-f; emoji(x+9+Math.sin(klokke*4+nr)*4,y-30-f*22,nr%4?'🎵':'🎶',9); G.restore();}
+}
 // ---------- tankebobler: trykk på folk ----------
 let boble=null;
 const velg=l=>l[Math.random()*l.length|0];
@@ -208,7 +306,7 @@ function klokkeSteg(dt){
   const nå=timen(mine), passert=t=>for_<t&&nå>=t&&dagen(mine)===dagFor;
   for(const u of mine.hus) if(u.apner&&mine.tid>=u.apner) ferdigBygget(u);
   sjekkPopup();
-  badeRop(dt); arrSteg(dt/TIME_SEK);
+  badeRop(dt); arrSteg(dt/TIME_SEK); flyttKorps(dt);
   if(passert(APNER)){slippInn=venter; venter=0; const se=sesong(mine); toast(se.id!==mine.sesongSett?se.ikon+' Ny årstid: '+se.navn+'!':'☀️ Senteret åpner! Dag '+dagen(mine)); mine.sesongSett=se.id; slippInnVinko(); endret();}
   if(erApent()){ // stasjonene tjener penger hver time senteret er åpent
     for(const id in UTE_TIME) mine.kasse=(mine.kasse||0)+((mine.ute||{})[id]||0)*UTE_TIME[id]*dt/TIME_SEK;

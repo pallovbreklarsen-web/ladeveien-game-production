@@ -229,6 +229,7 @@ function tegn(){
   const ting=her.map(u=>{const v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r); return {x0:v.x,y0:v.y,x1:v.x+b,y1:v.y+h,f:()=>{bygg(v,n); if(!v.apner&&ITEM[v.id].cat==='moro'&&erApent()&&!v.feil) moroLiv(v,klokke); kunder.filter(k=>k.inne===u).forEach(k=>kunde(k,v)); paa(u).forEach(paaTrapp);}};});
   const punkt=(x,y,f)=>{const [a,b]=snuPunkt(x,y); ting.push({x0:a-.1,y0:b-.1,x1:a+.1,y1:b+.1,f});};
   for(const k of kunder) if(!k.inne&&!k.ri&&k.f===etasje) punkt(k.x+.5,k.y+.5,()=>kunde(k));
+  if(!etasje) for(const m of korpsFolk()) punkt(m.x,m.y,()=>korpsist(...P(...snuPunkt(m.x,m.y)),m.fase,m.nr));
   for(const v of nisser) if(!v.ri&&v.f===etasje) punkt(v.x+.5,v.y+.5,()=>julenisse(...P(...snuPunkt(v.x+.5,v.y+.5)),v.sti.length?v.fase:0));
   for(const v of klovner) if(!v.ri&&v.f===etasje) punkt(v.x+.5,v.y+.5,()=>klovn(...P(...snuPunkt(v.x+.5,v.y+.5)),v.sti.length?v.fase:0,klokke));
   for(const v of passere) if(!v.ri&&v.f===etasje) punkt(v.x+.5,v.y+.5,()=>dyrepasser(...P(...snuPunkt(v.x+.5,v.y+.5)),v.sti.length?v.fase:0));
@@ -264,6 +265,7 @@ function tegn(){
   for(const k of kunder) if(k.alarm&&!k.ri&&k.f===etasje) merke(...P(...snuPunkt(k.x+.5+k.dx,k.y+.5+k.dy),32),'🚨');
   if(savnet&&savnet.barn.f===etasje) merke(...P(...snuPunkt(savnet.barn.x+.5,savnet.barn.y+.5),30+Math.abs(Math.sin(klokke*4))*5),'😢');
   for(const u of her) if(u.slutt){const v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r), [x,y]=P(v.x+b/2,v.y+h/2,34); rekt(x-20,y-9,40,18,'#e03131'); G.font='800 11px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillStyle='#fff'; G.fillText('⏳ '+dagerPop(u)+' d',x,y);}
+  tegnSkilt();
   tegnArr();
   tegnBoble();
   if(valgt&&iEtg(valgt,etasje)){const v=snuHus(valgt), [b,h]=dims(ITEM[v.id],v.r); poly(flate(v.x,v.y,b,h),'#ffffff33','#ffffff',3);}
@@ -504,7 +506,7 @@ function flyttDyr(dt){
     const butikker=aapne(S,n).filter(u=>ITEM[u.id].cat==='dyr');
     if(butikker.length&&antallDyr(false)<2){
       const u=butikker[Math.random()*butikker.length|0], type=['kanin','katt','fugl'][Math.random()*3|0];
-      nyttDyr(type,dor(S,n,u)); toast('🐾 '+{kanin:'En kanin',katt:'En katt',fugl:'En fugl'}[type]+' har rømt fra '+ITEM[u.id].navn+'!'+(mine.dyrepasser?'':' Ansett en dyrepasser.')); LYD.spill('klage');
+      nyttDyr(type,dor(S,n,u)); mine.romt=(mine.romt||0)+1; if(mine.romt%5===0) LYD.rop('igelkott'); toast('🐾 '+{kanin:'En kanin',katt:'En katt',fugl:'En fugl'}[type]+' har rømt fra '+ITEM[u.id].navn+'!'+(mine.dyrepasser?'':' Ansett en dyrepasser.')); LYD.spill('klage');
     }
   }
   rotteTid-=dt;
@@ -643,7 +645,22 @@ function ansatte(){
     }
     nett_.append(kort);
   }
+  { // midlertidig innleie
+    const last=KORPS.lvl>nivaa(mine.poeng), kort=el('div',undefined,'flis ansatt'+(last?' last':'')), ikon=el('div',undefined,'portrett'), img=el('img');
+    img.src=korpsBilde(); img.alt='Skolekorps'; ikon.append(img,el('i',korps?'1':'0','antall'+(korps?'':' null')));
+    const b=el('button',last?'🔒 Nivå '+KORPS.lvl:korps?'Spiller nå':'Book · '+kr(KORPS.pris),'pris'+(!last&&!korps&&mine.penger<KORPS.pris?' dyr':''));
+    b.disabled=last||!!korps||mine.penger<KORPS.pris; b.onclick=()=>{lukk(); visEtasje(0); leiKorps();};
+    kort.style.setProperty('--f','#c1121f');
+    kort.append(ikon,el('b','Skolekorps'),el('small','Pop-up · spiller i '+KORPS.tid+' sekunder'),el('em','🎺 Marsjerer rundt og trekker flere kunder','gronn'),b);
+    nett_.append(kort);
+  }
   ark('Ansatte',[nett_]);
+}
+function korpsBilde(){
+  const c=document.createElement('canvas'); c.width=300; c.height=220;
+  const forrige=G; G=c.getContext('2d'); G.setTransform(4,0,0,4,150,190);
+  ell(0,0,30,6,'#00000018'); for(const [dx,nr] of [[-25,2],[0,0],[20,3]]) korpsist(dx,0,0,nr);
+  G=forrige; return c.toDataURL();
 }
 const STAB_FARGE={renhold:'#1c7ed6',robot:'#495057',vaktm:'#e8590c',vekter:'#1e2a4a',nisse:'#c1121f',klovn:'#d6336c',tommer:'#2b8a3e',dyrepasser:'#8d6e4f',skadedyr:'#5f3dc4'};
 // portrett av den ansatte, tegnet med samme figur som går rundt på senteret
@@ -872,7 +889,7 @@ function plassKnapper(){
       else if(it.cat==='popup'){u.slutt=mine.tid+POPUP_DAGER*24; endret(); toast('🎉 '+it.navn+' har åpnet! Bare i '+POPUP_DAGER+' dager.');}
       else if(erButikk(u)&&mine.hus.some(a=>a!==u&&erButikk(a))){u.apner=mine.tid+BYGGETID; endret(); toast('🚧 Byggestart! '+it.navn+' åpner om 3 dager.'+(dor(S,nett(S),u)===null?' Husk gang inntil.':''));}
       else if(it.cat!=='pynt'&&dor(S,nett(S),u)===null) toast('⚠️ Butikken trenger en gang inntil seg'); else toast(it.navn+' har åpnet!');
-      if(erButikk(u)&&!u.apner){LYD.rop('nybutikk'); planleggStjerne(u);}
+      if(erButikk(u)&&!u.apner){LYD.rop(it.cat==='popup'?'fanfare'+(1+(mine.fanfare=(mine.fanfare||0)+1)%3):'nybutikk'); planleggStjerne(u);}
       nullstill();
     },'ja',!kanSta()]]);
 }
@@ -900,9 +917,9 @@ function velgHus(u){
 }
 function utvid(){
   const p=tomtPris(mine);
-  if(mine.w>=18) return toast('Tomten er så stor den kan bli');
+  if(mine.w>=18) return skiltArk();
   modus='tomt';
-  knapper([['✕ Avbryt',nullstill],['📐 Kjøp mer tomt '+kr(p),()=>{
+  knapper([['✕ Avbryt',nullstill],['🪧 Navneskilt',skiltArk],['📐 Kjøp mer tomt '+kr(p),()=>{
     // Ny plass legges til høyre og bak; inngangen blir stående ved forkanten
     mine.penger-=p; mine.w+=2; mine.h+=2;
     const g={}; for(const k in mine.gang){const [f,x,y]=k.split(',').map(Number); g[key(x,y+2,f)]=1;}
@@ -978,6 +995,7 @@ function slipp(e){
   if(e.type!=='pointerup'||flyttet||fingre.size) return;
   lukk(); if(besoker){trykkFolk(e.clientX,e.clientY); return;}
   if(trykketBarn(e.clientX,e.clientY)) return;
+  if(trykkSkilt(e.clientX,e.clientY)) return;
   const prat=!spok&&!modus&&trykkFolk(e.clientX,e.clientY);
   const [x,y]=rute(e.clientX,e.clientY);
   if(spok){const [b,h]=dims(ITEM[spok.id],spok.r); if(inne(S,x,y)){spok.x=Math.min(x,S.w-b); spok.y=Math.min(y,S.h-h); plassKnapper();}}
@@ -1001,7 +1019,7 @@ function løkke(nå){
     nesteKunde-=dt;
     if(nesteKunde<=0){
       const n=aapne(S,nett(S)).filter(erButikk).length;
-      const flere=1+((S.ute||{}).buss?.25:0)+((S.ute||{}).tog?.4:0)+((S.ute||{}).tivoli||0)*.1+((S.ute||{}).bad||0)*.1+(parkVirker()?.3:0)+(((S.ute||{}).bensin||0)+((S.ute||{}).lading||0)+((S.ute||{}).taxi||0))*.08;
+      const flere=1+((S.ute||{}).buss?.25:0)+((S.ute||{}).tog?.4:0)+((S.ute||{}).tivoli||0)*.1+((S.ute||{}).bad||0)*.1+(parkVirker()?.3:0)+(((S.ute||{}).bensin||0)+((S.ute||{}).lading||0)+((S.ute||{}).taxi||0))*.08+(korps?.6:0);
       const trekk=flere*sesong(mine).flere;
       const t=timen();
       if(besoker||(t>=APNER&&t<STENGER-.5)){if(kunder.length<Math.min(60,n*4*trekk)) nyKunde();}

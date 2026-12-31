@@ -4,15 +4,17 @@
 const LYDER={bygg:'',riv:'',salg:'',nivaa:'',klage:'',heis:'',rulletrapp:'',
   nybutikk:'nybutikk.m4a',kare:'kare.m4a',honda1:'honda1.m4a',honda2:'honda2.m4a',honda3:'honda3.m4a',
   stenger1:'stenger1.m4a', stenger2:'stenger2.m4a', stenger3:'stenger3.m4a', stenger4:'stenger4.m4a', stenger5:'stenger5.m4a', stenger6:'stenger6.m4a',
-  bade1:'bade1.m4a',bade2:'bade2.m4a',bade3:'bade3.m4a',print:'print.m4a',champagne:'champagne.m4a'};
+  bade1:'bade1.m4a',bade2:'bade2.m4a',bade3:'bade3.m4a',print:'print.m4a',champagne:'champagne.m4a',
+  fanfare1:'fanfare1.m4a',fanfare2:'fanfare2.m4a',fanfare3:'fanfare3.m4a',igelkott:'igelkott.m4a',korps:'korps.m4a'};
 // Stengemeldingene. Flere opptak legges til her og i LYDER; de går på rundgang.
 const BADEMELDINGER=['bade1','bade2','bade3'];
 const STENGEMELDINGER=[1,2,3,4,5,6].map(i=>'stenger'+i);
-// Bakgrunnslyd: kjøpesenterstemning i sløyfe. Fila har et halvt sekund ekstra i hver ende for en sømløs sløyfe.
-const BAKGRUNN={url:'bakgrunn.m4a',fra:.5,lengde:90};
+// Bakgrunnslyd på dagen: 15 utdrag fra tre opptak, spilt i tilfeldig rekkefølge med kryssfade.
+// Alle spilles én gang før noen kommer igjen. Bare ett eller to utdrag holdes i minnet av gangen.
+const SORL=[...Array(15)].map((_,i)=>'sorl'+String(i+1).padStart(2,'0')+'.m4a'), KRYSS=3;
 const NATTLYD={url:'natt.m4a',fra:.5,lengde:39.8};
 const LYD=(()=>{
-  let ac=null, bak=null, styrkeN=null, niva=.35, av=false; const buf={};
+  let ac=null, styrkeN=null, niva=.35, av=false; const buf={};
   try{av=localStorage.getItem('kjopesenter-lydav')==='1';}catch(e){}
   let nattN=null, natta=false;
   const dagNiva=()=>av||natta?0:niva, nattNiva=()=>av||!natta?0:.6;
@@ -24,11 +26,24 @@ const LYD=(()=>{
   }
   function bakgrunn(){
     sloyfe(NATTLYD,nattNiva,g=>nattN=g);
-    fetch(BAKGRUNN.url).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,feil)=>ac.decodeAudioData(a,ok,feil))).then(b=>{
-      bak=ac.createBufferSource(); styrkeN=ac.createGain(); bak.buffer=b; bak.loop=true;
-      bak.loopStart=BAKGRUNN.fra; bak.loopEnd=BAKGRUNN.fra+BAKGRUNN.lengde;
-      styrkeN.gain.value=dagNiva(); bak.connect(styrkeN).connect(ac.destination); bak.start(0,BAKGRUNN.fra);
-    }).catch(()=>{});
+    styrkeN=ac.createGain(); styrkeN.gain.value=dagNiva(); styrkeN.connect(ac.destination);
+    nesteSorl(); setInterval(()=>{if(ac.state==='running'&&ac.currentTime>sorlSlutt-12) nesteSorl();},1000);
+  }
+  let pose=[], nylig=[], sorlSlutt=0, henter=false;
+  function trekk(){
+    if(!pose.length){pose=SORL.slice(); for(let i=pose.length-1;i>0;i--){const j=Math.random()*(i+1)|0; [pose[i],pose[j]]=[pose[j],pose[i]];}
+      nylig.forEach(u=>{const i=pose.indexOf(u); if(i>=0) pose.unshift(...pose.splice(i,1));});}   // de sist spilte legges bakerst i køen
+    const u=pose.pop(); nylig.push(u); if(nylig.length>4) nylig.shift(); return u;
+  }
+  const kurve=f=>Float32Array.from({length:32},(_,i)=>f(i/31*Math.PI/2));   // jevn styrke gjennom overgangen
+  function nesteSorl(){
+    if(henter) return; henter=true;
+    fetch(trekk()).then(r=>{if(!r.ok) throw 0; return r.arrayBuffer();}).then(a=>new Promise((ok,feil)=>ac.decodeAudioData(a,ok,feil))).then(b=>{
+      const s=ac.createBufferSource(), g=ac.createGain(), t=Math.max(ac.currentTime+.05,sorlSlutt-KRYSS), ut=t+b.duration-KRYSS;
+      s.buffer=b; s.connect(g).connect(styrkeN);
+      g.gain.setValueCurveAtTime(kurve(Math.sin),t,KRYSS); g.gain.setValueCurveAtTime(kurve(Math.cos),ut,KRYSS);
+      s.start(t); sorlSlutt=t+b.duration; henter=false;
+    }).catch(()=>{henter=false;});
   }
   function start(){
     if(ac){ if(ac.state!=='running'&&!document.hidden) ac.resume(); return; }
@@ -53,6 +68,7 @@ const LYD=(()=>{
   natt(n){if(n!==natta){natta=n; if(ac) juster();}},
   get av(){return av;},
   veksle(){av=!av; try{localStorage.setItem('kjopesenter-lydav',av?'1':'0');}catch(e){} juster(); if(av){ko.length=0; if(opptatt) opptatt.stop();} return av;},
+  foran(n){if(!av&&ac){ko.unshift(n); if(opptatt) opptatt.stop(); else neste();}},   // går foran køen og avbryter det som spilles
   rop(n){if(!av&&ac&&!ko.includes(n)){ko.push(n); neste();}},
   folk(n){const ny=.3+.6*Math.min(1,n/20); if(Math.abs(ny-niva)>.02){niva=ny; juster();}}, // flere folk = mer lyd
   spill(n,styrke=1){
