@@ -1,6 +1,6 @@
 'use strict';
 // Butikker: b,h = ruter; pris i kr; lvl = nivå som låser opp; inn = salg per kunde
-const CATS = {popup:'Pop-up · 5 dager', mat:'Mat', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', nisje:'Nisjebutikker', moro:'Underholdning', wc:'Fasiliteter', helse:'Helse', ute:'Utendørs', vei:'Trapper og heis', auto:'Automater', pynt:'Pynt og trivsel'};
+const CATS = {popup:'Pop-up · 5 dager', mat:'Mat', varehus:'Varehus', klar:'Klær', blom:'Blomster', kafe:'Spisesteder', kiosk:'Kiosk', tech:'Elektronikk', leker:'Leker', pleie:'Skjønnhet og smykker', sport:'Sport', dyr:'Dyr', hjem:'Møbler og senger', nisje:'Nisjebutikker', moro:'Underholdning', wc:'Fasiliteter', helse:'Helse', ute:'Utendørs', vei:'Trapper og heis', auto:'Automater', pynt:'Pynt og trivsel'};
 const ITEMS = [
  ['wc','Toalett','wc',2,1,1500,1,0,'#8aa4b8','🚻'],
  ['trapp','Trapp','vei',1,2,1000,2,0,'#a7682f','🪜'],
@@ -111,6 +111,13 @@ const ITEMS = [
  ['loppis','Retrospill-loppis','popup',2,2,9000,4,720,'#5f3dc4','👾'],
  ['sneaker','Sneakerdroppet','popup',2,2,12000,5,900,'#212529','👟'],
  ['selfie','Selfiestudio 3000','popup',2,2,15000,7,1100,'#f76707','🤳'],
+ ['gina','Gina Tricot','klar',3,2,13000,4,320,'#3a3a3a','👚'],
+ ['ulta','Ulta Beauty','pleie',3,2,24000,6,450,'#e0522d','💄'],
+ ['target','Target','varehus',4,3,42000,8,780,'#c4101f','🛒'],
+ ['walmart','Walmart','varehus',5,4,72000,10,1200,'#0a6fc2','🛒'],
+ ['costco','Costco','varehus',5,4,85000,11,1400,'#b0182b','📦'],
+ ['lv','Louis Vuitton','klar',3,3,110000,15,1800,'#4a2f1d','👜'],
+ ['albert','Alberts Gamer Universe','nisje',4,3,95000,12,1700,'#3b1d8f','🎮'],
  ['ikea','IKEA','hjem',5,4,90000,12,1500,'#0058a3','🔩']
 ].map(a=>({id:a[0],navn:a[1],cat:a[2],b:a[3],h:a[4],pris:a[5],lvl:a[6],inn:a[7],farge:a[8],ikon:a[9]}));
 // det som bygges utenfor senteret (fast plass, ett av hver)
@@ -150,7 +157,7 @@ const UTGATT=['and','pickle','kaktus','paraply','knapp','brunost','regn','stein'
 const ITEM = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
 const erButikk = u => !['wc','pynt','vei','auto'].includes(ITEM[u.id].cat);
 // det som ligger under «Butikk» i menyen (butikker og spisesteder), resten er fasiliteter
-const BUTIKKCAT=['popup','nisje','moro','mat','klar','blom','kafe','kiosk','tech','leker','pleie','sport','dyr','hjem'];
+const BUTIKKCAT=['popup','nisje','moro','mat','varehus','klar','blom','kafe','kiosk','tech','leker','pleie','sport','dyr','hjem'];
 // døgnet: åpent 10–22, kundene kommer fra 09, natten går fortere
 const APNER=10, STENGER=22, TIME_SEK=20, NATT_SEK=8, BYGGETID=72;
 const PARK={plasser:14,vei:{pris:5000,lvl:2},etg:[{pris:15000,lvl:2},{pris:25000,lvl:4},{pris:40000,lvl:6}],

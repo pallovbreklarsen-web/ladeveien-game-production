@@ -339,6 +339,75 @@ function bedazzleInne(it,b,h,add){
   add(b-.4,h-.6,()=>person(...P(b-.4,h*.45),it.farge,0,5));
   add(b-.5,h-.3,()=>kasse(b-.78,h-.36));
 }
+function vogn(i,j,f){ const [x,y]=P(i,j); skygge(i,j,8); for(const d of [-4,4]) sirk(x+d,y,1.6,'#343a40');
+  poly([[x-7,y-12],[x+8,y-12],[x+5,y-3],[x-5,y-3]],'#ced4da88',f,1.4); strek([[x-7,y-12],[x-10,y-15]],f,1.6); rekt(x-4,y-16,5,6,'#ffd43b'); rekt(x+1,y-14,4,4,'#69db7c'); }
+function stor_reol(i,j,len,langs,n){ // høyt lagerreol med paller
+  const d=.3, w=langs==='i'?len:d, dp=langs==='i'?d:len, E=['#d9a066','#4dabf7','#ff8787','#f8f9fa','#69db7c','#ffd43b'];
+  for(const z of [0,15,30]){ boks(i,j,z,w,dp,2,'#e8590c'); for(let t=.05,k=0;t<len-.3;t+=.42,k++){const a=langs==='i'?i+t:i+.03, b_=langs==='i'?j+.03:j+t; boks(a,b_,z+2,langs==='i'?.34:.24,langs==='i'?.24:.34,6+(k+z)%2*3,E[(k+n+z/15)%6]);} }
+  for(const [a,c] of [[i,j],[i+w,j],[i,j+dp],[i+w,j+dp]]) strek([P(a,c,0),P(a,c,42)],'#1c4f8f',1.6);
+}
+function varehusInne(it,b,h,add){
+  const id=it.id;
+  if(id==='costco'){ // lagerhall: høye reoler, paller og pølsebod
+    add(.1,.1,()=>stor_reol(.15,.08,b-.3,'i',0)); add(.1,h/2,()=>stor_reol(.08,.5,h-1,'j',2));
+    for(const [k,j] of rad(1.3,h-1.4,.95).entries()) add(b*.55,j,()=>stor_reol(1,j,b-2.3,'i',k+3));
+    add(b-.6,h*.45,()=>{disk(b-.85,h*.3,.55,.9,11,'#b0182b',['polse','brus','pizza'],0,.28); person(...P(b-.35,h*.42),'#f8f9fa',0,2);});
+  }else{
+    const vare_=id==='target'?['eske','flaske','bamse','lampe']:['melk','eske','hermetikk','brod','flaske'];
+    add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,vare_,3,.27)); add(.1,h/2,()=>reol(.08,.45,h-1,'j',2,vare_,5));
+    for(const [k,j] of rad(.95,h-1.2,.7).entries()) add(b*.6,j,()=>reol(b*.4,j,b*.45,'i',1,vare_,k*3+1));
+    for(const [m,i] of rad(.4,b*.4-.5,.8).entries()) add(i+.3,h*.45,()=>stativ(i,h*.45,.6,m%2?'kjole':'tskjorte',m*3,id==='target'?['#c4101f','#f8f9fa','#212529']:['#0a6fc2','#ffc220','#495057']));
+    add(.6,h-.75,()=>{const [x,y]=P(.6,h-.75); strek([[x,y],[x,y-34]],'#495057',1.5); rekt(x-23,y-47,46,15,id==='target'?'#c4101f':'#ffc220'); G.font='900 8px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillStyle=id==='target'?'#ffffff':'#0a3d70'; G.fillText('TILBUD',x,y-39);});
+    add(1.5,h-.45,()=>person(...P(1.5,h-.45),it.farge,0,3));                               // vert ved døra
+  }
+  const vf=id==='walmart'?'#0a6fc2':'#c4101f';
+  for(let k=0;k<3;k++) add(.35+k*.28,h-.22,()=>vogn(.35+k*.28,h-.22,vf));
+  add(b*.55,h-.7,()=>{person(...P(b*.55,h-.75),'#495057',0,4); vogn(b*.55+.35,h-.65,vf);});
+  for(const i of rad(b-1.7,b-.6,.95)) add(i+.4,h-.3,()=>kasse(i,h-.45));
+}
+function veske(x,y,f,s=1){ G.save(); G.translate(x,y); G.scale(s,s); G.strokeStyle='#c9962f'; G.lineWidth=1.2; G.beginPath(); G.arc(0,-8,3.6,3.14,6.28); G.stroke();
+  poly([[-6,-8],[6,-8],[7,0],[-7,0]],f,'#00000055',.7); rekt(-1.2,-8,2.4,3,'#e6c068'); G.restore(); }
+function koffert(i,j,z,w,d,h){ boks(i,j,z,w,d,h,'#6b4423'); for(const a of [i+w*.25,i+w*.72]) strek([P(a,j+d,z),P(a,j+d,z+h)],'#e6c068',1.4); strek([P(i,j+d,z+h*.6),P(i+w,j+d,z+h*.6)],'#3d2412',1); }
+function lvInne(it,b,h,add){
+  const F=['#6b4423','#c9a27e','#2b1c10','#e9dcc9','#8d5a2b'];
+  const nisje=(a,c,k)=>{poly([a(0,7),a(1,7),a(1,27),a(0,27)],'#fff3d6','#c9962f',1.4); const [x,y]=a(.5,9); veske(x,y,F[k%5]);};
+  add(.02,.02,()=>{for(let x=.2,k=0;x<b-.55;x+=.55,k++) nisje((t,z)=>P(x+t*.45,.03,z),0,k);});
+  add(.03,h/2,()=>{for(let y=.4,k=2;y<h-.6;y+=.55,k++) nisje((t,z)=>P(.03,y+t*.45,z),0,k);});
+  add(b*.55,h*.5,()=>{poly(flate(b*.3,h*.3,b*.45,h*.4),'#7a5434','#e6c068',1.5); for(const [a,c,k] of [[.42,.42,0],[.62,.55,1],[.48,.66,3]]){boks(b*a-.14,h*c-.14,0,.28,.28,12,'#f4ead8'); const [x,y]=P(b*a,h*c,13); veske(x,y,F[k],1.15); glimt(x+9,y-12,2.5);}});
+  add(b-.55,.7,()=>{koffert(b-.8,.5,0,.6,.4,9); koffert(b-.75,.53,9,.5,.34,8); koffert(b-.7,.56,17,.4,.28,7);});
+  add(.45,h*.72,()=>utstillingsdukke(.45,h*.72,'kjole','#e9dcc9','#6b4423'));
+  add(b*.35,h-.25,()=>{for(const x of [b*.18,b*.5]){strek([P(x,h-.25,0),P(x,h-.25,13)],'#c9962f',2); const [a,c]=P(x,h-.25,14); sirk(a,c,2,'#e6c068');} strek([P(b*.18,h-.25,12),P(b*.34,h-.25,8),P(b*.5,h-.25,12)],'#8b1e2d',2.2);});
+  add(b-.35,h-.5,()=>person(...P(b-.35,h-.5),'#1b1b1b',0,3));
+  add(b*.7,h*.75,()=>person(...P(b*.72,h*.76),'#c9a27e',0,6));
+  add(b-.5,h*.45,()=>disk(b-.75,h*.32,.4,.8,9,'#2b1c10',['veske','parfyme'],0,.3));
+}
+function gamerstol(i,j,f){ const [x,y]=P(i,j); skygge(i,j,9); strek([[x-6,y],[x+6,y]],'#495057',2); rekt(x-1.2,y-7,2.4,7,'#495057');
+  rekt(x-6,y-10,12,4,'#212529'); form([[x-5,y-9],[x-6,y-23],[x-3,y-27],[x+3,y-27],[x+6,y-23],[x+5,y-9]],'#212529'); rekt(x-1.5,y-25,3,15,f); }
+function skjerm(x,y,i){ rekt(x-9,y-15,18,12,'#0b0b14'); rekt(x-8,y-14,16,10,['#1971c2','#7048e8','#0ca678','#e8590c'][i%4]); poly([[x-8,y-4],[x-3,y-10],[x+1,y-6],[x+4,y-9],[x+8,y-4]],'#2b8a3e'); sirk(x+4,y-11,1.6,'#ffe066'); rekt(x-1,y-3,2,3,'#495057'); rekt(x-4,y,8,1.2,'#495057'); }
+function gamerPC(x,y,i){ rekt(x-5,y-16,10,16,'#111119'); rekt(x-3.6,y-14.6,7.2,13.2,'#23233a'); const R=['#ff2bd6','#22e6ff','#6bff5c','#ffd23f']; for(let k=0;k<3;k++){G.strokeStyle=R[(i+k)%4]; G.lineWidth=1.3; G.beginPath(); G.arc(x,y-11.5+k*4.2,1.7,0,7); G.stroke();} }
+function konsoll(x,y,i){ const t=i%4;
+  if(t===0){rekt(x-4,y-13,8,13,'#f1f3f5'); rekt(x-1.5,y-13,3,13,'#212529'); rekt(x-.5,y-12,1,11,'#22e6ff');}
+  else if(t===1){rekt(x-4,y-12,8,12,'#16181d'); sirk(x,y-9.5,2,'#2b8a3e');}
+  else if(t===2){rekt(x-4,y-7,8,7,'#212529'); rekt(x-7,y-7,3,7,'#22b8cf'); rekt(x+4,y-7,3,7,'#ff6b6b'); rekt(x-3,y-6,6,5,'#4dabf7');}
+  else{rekt(x-7,y-4,14,4,'#adb5bd'); rekt(x-4,y-6,8,2,'#868e96'); sirk(x+4,y-2,1,'#e03131');} }
+function kontroller(x,y,f,s=1){ G.save(); G.translate(x,y); G.scale(s,s); ell(-4,0,4,5,f); ell(4,0,4,5,f); rekt(-4,-4,8,6,f); rekt(-5,-2,3,1,'#212529'); rekt(-4,-3,1,3,'#212529'); sirk(3,-2,.9,'#e03131'); sirk(5,-.5,.9,'#1c7ed6'); G.restore(); }
+function albertInne(it,b,h,add){
+  add(0,.02,()=>{ // spillhyller og neon på veggene
+    for(const z of [5,14]) for(let x=.15,k=0;x<b*.5;x+=.11,k++) poly([P(x,.03,z),P(x+.09,.03,z),P(x+.09,.03,z+8),P(x,.03,z+8)],['#e03131','#1971c2','#2f9e44','#f8f9fa','#212529','#f76707'][(k*5+z)%6]);
+    strek([P(.1,.02,29),P(b-.1,.02,29)],'#22e6ff',2.5); strek([P(.02,.1,29),P(.02,h-.1,29)],'#ff2bd6',2.5);
+    for(let x=b*.56,k=0;x<b-.3;x+=.55,k++){const [a,c]=P(x+.2,.05,25); skjerm(a,c,k);}
+  });
+  add(.1,h/2,()=>{for(const z of [2,18]){boks(.05,.4,z,.2,h-.7,2,'#4c3fb0'); for(let y=.55,k=0;y<h-.4;y+=.34,k++) konsoll(...P(.2,y,z+2),k+(z>5?2:0));}});
+  // gamingplasser med PC, skjerm og stol
+  for(const [k,i] of rad(.75,b-1.1,.95).entries()){ add(i+.3,1,()=>{boks(i,.75,0,.7,.32,9,'#2b2b40'); strek([P(i,1.07,9),P(i+.7,1.07,9)],k%2?'#ff2bd6':'#22e6ff',1.8); skjerm(...P(i+.25,.88,10),k); gamerPC(...P(i+.56,.9,10),k);});
+    add(i+.35,1.45,()=>{gamerstol(i+.3,1.45,k%2?'#ff2bd6':'#22e6ff'); if(k%2===0) person(...P(i+.3,1.47),'#7048e8',0,1);}); }
+  add(b*.55,h*.68,()=>{disk(b*.5-.3,h*.68-.3,.6,.6,9,'#4c3fb0',['boker'],0,.9); const [x,y]=P(b*.5,h*.68,20); ell(x,y,17,13,'#ffd23f33'); kontroller(x,y,'#f4b400',1.7); glimt(x+12,y-9,3.5); glimt(x-13,y+2,2.5);});
+  add(b-.45,h*.55,()=>{for(let k=0;k<3;k++){const j=h*.38+k*.42; boks(b-.65,j,0,.35,.32,6,'#2b2b40'); gamerPC(...P(b-.48,j+.18,7),k+1);}});
+  add(b*.25,h-.25,()=>{for(const x of [.25,b*.42]){strek([P(x,h-.2,0),P(x,h-.2,13)],'#e6c068',2); const [a,c]=P(x,h-.2,14); sirk(a,c,2,'#ffd23f');} strek([P(.25,h-.2,12),P(b*.22,h-.2,8),P(b*.42,h-.2,12)],'#c2255c',2.4);
+    const [a,c]=P(b*.22,h-.2,22); rekt(a-11,c-6,22,11,'#212529'); G.font='900 8px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillStyle='#ffd23f'; G.fillText('VIP',a,c);});
+  add(b-.35,h-.3,()=>person(...P(b-.35,h-.3),'#111111',0,3));
+  add(b-1,h-.55,()=>kasse(b-1.3,h-.62));
+}
 function smalInne(it,b,h,add){
   const t=it.ikon;
   add(.1,.1,()=>{for(const z of [9,21]){boks(.15,.05,z,b-.3,.16,2,'#c0843f'); for(let x=.3;x<b-.2;x+=.34) emoji(...P(x,.2,z+3),t,10);}});
@@ -390,6 +459,9 @@ function innredning(it,b,h){
   const kass=()=>add(b-.5,h-.3,()=>kasse(b-.78,h-.36));
   if(c==='moro'){ moroInne(id,b,h,n,add); return ting.sort((p,q)=>p.d-q.d); }
   if(id==='sokk'){ sokkInne(it,b,h,add); return ting.sort((p,q)=>p.d-q.d); }
+  if(c==='varehus'){ varehusInne(it,b,h,add); return ting.sort((p,q)=>p.d-q.d); }
+  if(id==='lv'){ lvInne(it,b,h,add); return ting.sort((p,q)=>p.d-q.d); }
+  if(id==='albert'){ albertInne(it,b,h,add); return ting.sort((p,q)=>p.d-q.d); }
   if(id==='bamser'){ bamseInne(it,b,h,add); return ting.sort((p,q)=>p.d-q.d); }
   if(id==='bedazzle'){ bedazzleInne(it,b,h,add); return ting.sort((p,q)=>p.d-q.d); }
   if(SMAL[id]){ smalInne(it,b,h,add); return ting.sort((p,q)=>p.d-q.d); }
@@ -434,7 +506,7 @@ function innredning(it,b,h){
     for(let k=0;k<Math.min(5,Math.floor((b-.95)/.46));k++){const i=.2+k*.46; add(i+.2,h-.3,()=>kurv(i,h-.46,...frukt[k]));}
     kass();
   }else if(c==='klar'){
-    const stil={massimo:['dress','kjole',['#3d342c','#c2b09a','#1d2a3a','#efe9df']],primark:['tskjorte','kjole',['#0094d4','#ff6b6b','#ffd23f','#2a9d8f']],gap:['bukse','tskjorte',['#0a2240','#5a7fb5','#f2e9e4']],riverisland:['kjole','dress',['#2d2d2d','#b5838d','#e5989b']],topshop:['kjole','tskjorte',['#111111','#f72585','#ffc8dd']],hollister:['tskjorte','bukse',['#1f3a5f','#e76f51','#f4f1de']],urban:['tskjorte','bukse',['#4a5d23','#bc6c25','#dda15e','#606c38']],abercrombie:['tskjorte','bukse',['#14213d','#8d99ae','#edf2f4']],tommy:['tskjorte','dress',['#00174f','#c1121f','#ffffff']],calvin:['bukse','tskjorte',['#2f2f2f','#ffffff','#8d8f99']],ralph:['tskjorte','dress',['#041e42','#2a7f62','#c1121f','#f2e9e4']],tedbaker:['kjole','dress',['#7a3b5e','#f4acb7','#2a9d8f']],kors:['kjole','dress',['#6b4f2a','#111111','#e9d8a6']],burberry:['dress','kjole',['#c8a97e','#8c6a43','#1d1d1d']],levis:['bukse','tskjorte',['#1f3a68','#34568b','#5a7fb5']],mango:['kjole','tskjorte',['#c9ada7','#e9c46a','#3b3029']],uniqlo:['tskjorte','bukse',['#c4001a','#f2e9e4','#457b9d','#2a9d8f']],gucci:['kjole','dress',['#0b4b37','#9a031e','#d4af37']],dressmann:['dress','bukse',['#14233c','#3a3a44','#6b5b4b']],zara:['kjole','dress',['#222222','#c9ada7','#f2e9e4','#9a031e']],hm:['kjole','tskjorte'],cubus:['tskjorte','bukse']}[id]||['tskjorte','kjole'];
+    const stil={gina:['kjole','tskjorte',['#e8b4bc','#d9c7ae','#222222','#f4f1ea']],massimo:['dress','kjole',['#3d342c','#c2b09a','#1d2a3a','#efe9df']],primark:['tskjorte','kjole',['#0094d4','#ff6b6b','#ffd23f','#2a9d8f']],gap:['bukse','tskjorte',['#0a2240','#5a7fb5','#f2e9e4']],riverisland:['kjole','dress',['#2d2d2d','#b5838d','#e5989b']],topshop:['kjole','tskjorte',['#111111','#f72585','#ffc8dd']],hollister:['tskjorte','bukse',['#1f3a5f','#e76f51','#f4f1de']],urban:['tskjorte','bukse',['#4a5d23','#bc6c25','#dda15e','#606c38']],abercrombie:['tskjorte','bukse',['#14213d','#8d99ae','#edf2f4']],tommy:['tskjorte','dress',['#00174f','#c1121f','#ffffff']],calvin:['bukse','tskjorte',['#2f2f2f','#ffffff','#8d8f99']],ralph:['tskjorte','dress',['#041e42','#2a7f62','#c1121f','#f2e9e4']],tedbaker:['kjole','dress',['#7a3b5e','#f4acb7','#2a9d8f']],kors:['kjole','dress',['#6b4f2a','#111111','#e9d8a6']],burberry:['dress','kjole',['#c8a97e','#8c6a43','#1d1d1d']],levis:['bukse','tskjorte',['#1f3a68','#34568b','#5a7fb5']],mango:['kjole','tskjorte',['#c9ada7','#e9c46a','#3b3029']],uniqlo:['tskjorte','bukse',['#c4001a','#f2e9e4','#457b9d','#2a9d8f']],gucci:['kjole','dress',['#0b4b37','#9a031e','#d4af37']],dressmann:['dress','bukse',['#14233c','#3a3a44','#6b5b4b']],zara:['kjole','dress',['#222222','#c9ada7','#f2e9e4','#9a031e']],hm:['kjole','tskjorte'],cubus:['tskjorte','bukse']}[id]||['tskjorte','kjole'];
     add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,['brettet','brettet','sko','brettet'],n,.27));
     for(const [k,j] of rad(.62,h-.85,.62).entries()) for(const [m,i] of rad(.22,b-.85,.82).entries()) add(i+.3,j,()=>stativ(i,j,.6,stil[(k+m)%2],n+k*2+m*5,stil[2]));
     add(.3,h-.22,()=>utstillingsdukke(.3,h-.24,stil[0],stil[2]?stil[2][0]:'#e63946'));
@@ -477,7 +549,7 @@ function innredning(it,b,h){
       add(i,j,()=>{const [x,y]=P(i,j); ell(x,y,10,5,'#e9c99a'); VARE[s[0]](x,y+1,s[1]); strek([[x-10,y],[x-10,y-5],[x,y],[x,y+5],[x+10,y],[x+10,y-5]],'#c9a25f',.8); strek([[x-10,y-3],[x,y+2],[x+10,y-3]],'#c9a25f',.8);});}
     kass();
   }else if(c==='tech'||c==='leker'||c==='pleie'){
-    const v=({nyx:['leppestift','leppestift','parfyme','leppestift'],lush:['badebombe','badebombe','flaske','badebombe'],kicks:['leppestift','parfyme','flaske','leppestift'],rituals:['flaske','parfyme','eske','flaske'],mac:['leppestift','leppestift','parfyme','leppestift'],douglas:['parfyme','leppestift','parfyme','flaske'],tilbury:['parfyme','leppestift','ring','leppestift'],samsung:['mobil','laptop','hodetelefon','mobil'],apple:['laptop','mobil','hodetelefon','laptop'],lego:['klosser','lekebil','klosser','bamse'],
+    const v=({ulta:['leppestift','parfyme','flaske','leppestift'],nyx:['leppestift','leppestift','parfyme','leppestift'],lush:['badebombe','badebombe','flaske','badebombe'],kicks:['leppestift','parfyme','flaske','leppestift'],rituals:['flaske','parfyme','eske','flaske'],mac:['leppestift','leppestift','parfyme','leppestift'],douglas:['parfyme','leppestift','parfyme','flaske'],tilbury:['parfyme','leppestift','ring','leppestift'],samsung:['mobil','laptop','hodetelefon','mobil'],apple:['laptop','mobil','hodetelefon','laptop'],lego:['klosser','lekebil','klosser','bamse'],
       sephora:['leppestift','parfyme','leppestift','parfyme'],bodyshop:['flaske','parfyme','flaske','hermetikk'],pandora:['ring','veske','ring','parfyme']})[id];
     add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,v,n,.27));
     add(.1,h/2,()=>reol(.08,.45,h-.95,'j',2,[v[1],v[0],v[2]],n+2));
@@ -718,7 +790,8 @@ function symbol(it,x,y){
     else{rekt(x-6,y-6,8.5,11,'#fff'); G.strokeStyle='#495057'; G.lineWidth=.7; G.strokeRect(x-6,y-6,8.5,11); sirk(x-3.3,y-2.4,1.5,'#c92a2a'); sirk(x-.7,y-2.4,1.5,'#c92a2a'); form([[x-4.8,y-2],[x+.8,y-2],[x-2,y+1.8]],'#c92a2a'); rekt(x-.5,y-.5,6.5,6.5,'#c92a2a'); for(const [a,b_] of [[1.5,1.5],[4.5,4.5],[3,3]]) sirk(x-.5+a-.2,y-.5+b_,.8,'#fff');}
   }
   else if(c==='dyr'){ell(x,y+2.2,3.4,2.8,it.farge); for(const [dx,dy] of [[-4,-1],[-1.5,-4],[1.5,-4],[4,-1]]) ell(x+dx,y+dy,1.3,1.6,it.farge);}
-  else if(c==='klar'&&id!=='levis'&&id!=='gucci'&&id!=='kors'){strek([[x,y-1],[x-6,y+3.5],[x+6,y+3.5],[x,y-1],[x,y-2.5]],it.farge,1.4); G.strokeStyle=it.farge; G.beginPath(); G.arc(x+1.2,y-3.8,1.5,2.4,6.9); G.stroke();}
+  else if(id==='albert') emoji(x,y+4.5,it.ikon,12);
+  else if(c==='klar'&&id!=='gina'&&id!=='lv'&&id!=='levis'&&id!=='gucci'&&id!=='kors'){strek([[x,y-1],[x-6,y+3.5],[x+6,y+3.5],[x,y-1],[x,y-2.5]],it.farge,1.4); G.strokeStyle=it.farge; G.beginPath(); G.arc(x+1.2,y-3.8,1.5,2.4,6.9); G.stroke();}
   else if(id==='info'){rekt(x-1.8,y-2,3.6,8,it.farge); sirk(x,y-5,2.2,it.farge);}
   else if(id==='stell'){rekt(x-3.5,y-2,7,8,it.farge); rekt(x-2,y-5,4,3,it.farge); sirk(x,y-6,1.6,it.farge);}
   else if(id==='bonn'){sirk(x,y,5.5,it.farge); sirk(x+2.5,y-1.5,4.6,'#ffffff');}
@@ -731,7 +804,7 @@ function symbol(it,x,y){
     const [v,f,dy]=({narvesen:['polse',null,3],deli:['croissant',null,3],espresso:['kopp','#ffffff',4],peppes:['pizza',null,3],mcd:['burger',null,4],bk:['pommes',null,4.5],
       seven:['brus','#e5631c',4.5],subway:['baguett',null,4],starbucks:['kopp','#ffffff',4],dunkin:['smultring',null,4.5],kfc:['kylling',null,4.5],dominos:['pizza',null,3],lidl:['brod',null,4],
       nike:['sko','#e63946',2.5],adidas:['sko','#0057b8',2.5],levis:['bukse','#34568b',4.5],gucci:['veske','#8b5a2b',4],lego:['klosser',null,4],samsung:['mobil',null,4.5],apple:['laptop',null,4],
-      bodyshop:['parfyme','#8ac926',4.5],sephora:['leppestift',null,5],nyx:['leppestift','#ff2e88',5],lush:['badebombe','#ff8fab',3.5],kicks:['leppestift','#d6006d',5],rituals:['flaske','#7a1f2b',5],mac:['leppestift','#c1121f',5],douglas:['parfyme','#5ec6bd',4.5],tilbury:['parfyme','#d9a066',4.5],kors:['veske','#6b4f2a',4],pandora:['ring',null,4],decathlon:['sykkel',null,5],
+      bodyshop:['parfyme','#8ac926',4.5],sephora:['leppestift',null,5],ulta:['parfyme','#f76707',4.5],target:['eple','#e5322d',4],walmart:['melk','#1d70c9',4.5],costco:['klosser',null,4],gina:['tskjorte','#e8b4bc',4],lv:['veske','#6b4423',4],nyx:['leppestift','#ff2e88',5],lush:['badebombe','#ff8fab',3.5],kicks:['leppestift','#d6006d',5],rituals:['flaske','#7a1f2b',5],mac:['leppestift','#c1121f',5],douglas:['parfyme','#5ec6bd',4.5],tilbury:['parfyme','#d9a066',4.5],kors:['veske','#6b4f2a',4],pandora:['ring',null,4],decathlon:['sykkel',null,5],
       xxl:['fotball',null,3.6],vinkjeller:['flaske','#7a1028',5],foto:['kamera',null,3.500],gutta:['ost',null,3],gsport:['ski',it.farge,9],meny:['eple','#e5322d',4],kiwi:['banan',null,5],rema:['melk','#1d70c9',4.5],ikea:['lampe','#ffd166',5.5],skeidar:['bamse',null,5],blomster:['tulipan','#ff4d8d',7]})[id]||(c==='hjem'?['pute',it.farge,3.5]:['eple','#e5322d',4]);
     G.save(); G.translate(x,y); G.scale(v==='ski'?.62:v==='sykkel'?.6:1.05,v==='ski'?.62:v==='sykkel'?.6:1.05); VARE[v](0,dy,f); G.restore();
   }
@@ -768,12 +841,13 @@ function sprite(u,dorside,dorpos){
     if(u.id==='benk') benk(.5,.5,u.niv); else if(u.id==='blomst') blomster(.5,.5); else if(u.id==='ballong') ballonger(.5,.5); else if(u.id==='tre'){boks(.22,.22,0,.56,.56,4,'#c9b79c'); tre(.5,.5);} else fontene(0,0);
   }else{
     // gulv med teppe i midten
-    const [g1,g2,t1]={mat:['#fdf1d6','#f8e6bd','#9fd39a'],klar:['#ffd9d6','#fbc9c8','#c96f73'],kafe:['#f7e0c3','#efd1ab','#d98e6a'],kiosk:['#fff0c9','#fbe3a8','#f4a261'],sport:['#cdeee2','#b7e3d4','#4f9fcf'],dyr:['#e5f4c9','#d6ecaf','#8cc0a0'],hjem:['#eadcf7','#ddcbf0','#a98bd0'],wc:['#e3f4fb','#cde9f6','#a9d6ea'],blom:['#eef8e4','#e0f0d0','#f4b6c8'],tech:['#f4f5f7','#e8eaee','#c9d1dc'],nisje:['#e9dcc3','#ddceb0','#8d6e4f'],popup:['#ffe3ec','#ffd0e0','#ff6b9d'],leker:['#fff3b8','#ffe989','#f28482'],pleie:['#fbe7ef','#f5d5e2','#c78fa9'],helse:['#eefaf8','#ddf2ef','#9fd6cd'],kino:['#4a1f2b','#431b26','#8f1d2c'],spillhall:['#2d2557','#271f4b','#4c3aa0'],karaoke:['#3b1747','#32123d','#7b2d8e'],bowling:['#d9b382','#d0a873','#c49a63'],casino:['#6e1423','#63101f','#9b1b30']}[u.id==='vinkjeller'?'vin':it.cat==='moro'?u.id:it.cat]||['#5c3d29','#503422','#3b2317'];
+    const [g1,g2,t1]={mat:['#fdf1d6','#f8e6bd','#9fd39a'],klar:['#ffd9d6','#fbc9c8','#c96f73'],varehus:['#e9ecef','#dde2e8','#9aa5b1'],kafe:['#f7e0c3','#efd1ab','#d98e6a'],kiosk:['#fff0c9','#fbe3a8','#f4a261'],sport:['#cdeee2','#b7e3d4','#4f9fcf'],dyr:['#e5f4c9','#d6ecaf','#8cc0a0'],hjem:['#eadcf7','#ddcbf0','#a98bd0'],wc:['#e3f4fb','#cde9f6','#a9d6ea'],blom:['#eef8e4','#e0f0d0','#f4b6c8'],tech:['#f4f5f7','#e8eaee','#c9d1dc'],nisje:['#e9dcc3','#ddceb0','#8d6e4f'],popup:['#ffe3ec','#ffd0e0','#ff6b9d'],leker:['#fff3b8','#ffe989','#f28482'],pleie:['#fbe7ef','#f5d5e2','#c78fa9'],helse:['#eefaf8','#ddf2ef','#9fd6cd'],kino:['#4a1f2b','#431b26','#8f1d2c'],spillhall:['#2d2557','#271f4b','#4c3aa0'],karaoke:['#3b1747','#32123d','#7b2d8e'],bowling:['#d9b382','#d0a873','#c49a63'],casino:['#6e1423','#63101f','#9b1b30']}[u.id==='vinkjeller'?'vin':it.cat==='moro'?u.id:it.cat]||['#5c3d29','#503422','#3b2317'];
     poly(flate(0,0,b,h),g1);
     for(let i=0;i<b*3;i++) for(let j=0;j<h*3;j++) if((i+j)%2) poly(flate(i/3,j/3,1/3,1/3),g2);
     poly(flate(.3,.45,b-.6,h-.65),t1,'#ffffffcc',2); poly(flate(.42,.57,b-.84,h-.89),null,'#ffffff80',1);
-    const d=sd=>dorside===sd?dorpos:null, mork={kino:['#3a1620','#2f111a'],spillhall:['#1f1a44','#191537'],karaoke:['#2e1038','#260d2f'],casino:['#14432b','#0f3522']}[u.id], v=mork?mork[0]:u.id==='vinkjeller'?'#8a7868':tone(it.farge,1.55);
+    const d=sd=>dorside===sd?dorpos:null, mork={kino:['#3a1620','#2f111a'],spillhall:['#1f1a44','#191537'],karaoke:['#2e1038','#260d2f'],casino:['#14432b','#0f3522'],albert:['#191338','#130f2c']}[u.id], v=mork?mork[0]:u.id==='vinkjeller'?'#8a7868':tone(it.farge,1.55);
     side([0,0],[b,0],32,v,d('N'),!mork); side([0,0],[0,h],32,mork?mork[1]:u.id==='vinkjeller'?'#776656':tone(it.farge,1.45),d('V'),!mork);
+    if(u.id==='albert'){poly(flate(0,0,b,h),'#1d1a33'); for(let i=0;i<b*2;i++) for(let j=0;j<h*2;j++) if((i+j)%2) poly(flate(i/2,j/2,.5,.5),'#252140'); poly(flate(.3,.45,b-.6,h-.65),'#2d2358','#22e6ff',1.5);}
     utenFolk=!erApent(); for(const t of innredning(it,b,h)) t.f(); utenFolk=false;
     side([b,0],[b,h],13,'#c4ecff66',d('O'),false); side([0,h],[b,h],13,'#d8f4ff66',d('S'),false);
     for(const [i,j] of [[b,0],[b,h],[0,h]]) boks(i-.035,j-.035,0,.07,.07,15,'#f4f6fb');
