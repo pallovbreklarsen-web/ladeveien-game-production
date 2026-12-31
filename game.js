@@ -595,7 +595,7 @@ function lonn(dt){
 let nisser=[], stjerne=null, stjerneVent=0, stjerneMal=null, stjerneTid=300, klokke=0;
 let vaskere=[], fiksere=[], vakter=[], klovner=[], passere=[], bekjempere=[], lonnTid=0, feilTid=40;
 function sole(x,y,f){
-  if(besoker||Math.random()>.025||Object.keys(mine.sol).length>=MAKS_SOL) return;
+  if(besoker||Math.random()>.01||Object.keys(mine.sol).length>=MAKS_SOL) return;
   mine.sol[key(x,y,f)]=1+(Math.random()*3|0); endret();
 }
 function flyttVaskere(dt){
@@ -605,10 +605,13 @@ function flyttVaskere(dt){
   for(const [nr,v] of vaskere.entries()){
     v.robot=nr>=folk; v.farge=v.robot?'#8d99ae':'#ffc300';
     if(!v.ri&&n.dist[key(Math.round(v.x),Math.round(v.y),v.f)]===undefined){v.x=ix; v.y=iy; v.f=0; v.sti=[];}
+    if(v.mal&&!mine.sol[v.mal]) v.mal=null;
+    if(v.robot&&(S.robotNiv||1)>3) for(const k in mine.sol){const [f,x,y]=k.split(',').map(Number); if(f===v.f&&Math.hypot(x-v.x,y-v.y)<2.6){delete mine.sol[k]; endret();}}
     if(v.sti.length){
-      v.fase+=dt*10; gaaSti(v,dt,v.robot?[2.8,3.6,4.6][(S.robotNiv||1)-1]:1.6,n);
+      if(!v.mal&&v.sti.length>1&&Object.keys(mine.sol).some(k=>n.dist[k]!==undefined&&!vaskere.some(a=>a.mal===k))) v.sti.length=1; // nytt søl: dropp rusleturen
+      v.fase+=dt*10; gaaSti(v,dt,v.robot?[2.8,3.6,4.6,7][(S.robotNiv||1)-1]:1.6,n);
     }else if(v.mal&&mine.sol[v.mal]){
-      v.vent+=dt; if(v.vent>(v.robot?[.4,.22,.08][(S.robotNiv||1)-1]:1.5)){delete mine.sol[v.mal]; v.mal=null; v.vent=0; endret();}
+      v.vent+=dt; if(v.vent>(v.robot?[.4,.22,.08,0][(S.robotNiv||1)-1]:1.5)){delete mine.sol[v.mal]; v.mal=null; v.vent=0; endret();}
     }else{
       const tatt=new Set(vaskere.map(a=>a.mal));
       const skitt=Object.keys(mine.sol).filter(k=>n.dist[k]!==undefined&&!tatt.has(k));
@@ -640,8 +643,8 @@ function ansatte(){
     kort.style.setProperty('--f',STAB_FARGE[k]);
     kort.append(ikon,el('b',st.navn),prikker,el('small',kr(st.lonn)+' per minutt'+(st.kjop?' i strøm':' i lønn')),el('em',last?'':ille?daarlig:bra,ille?'rod':'gronn'),hyr,si);
     if(k==='robot'&&n){
-      const niv=mine.robotNiv||1, p=ROBOT_PRIS[niv-1], opp=el('button',niv<3?'⭐ Nivå '+(niv+1)+' · '+kr(p):'⭐⭐⭐ Toppnivå','oppg');
-      opp.disabled=niv>=3||mine.penger<p; opp.onclick=()=>{mine.penger-=p; mine.robotNiv=niv+1; endret(); paNytt();}; kort.append(opp);
+      const niv=mine.robotNiv||1, p=ROBOT_PRIS[niv-1], opp=el('button',niv<4?'⭐ Nivå '+(niv+1)+' · '+kr(p):'⭐⭐⭐⭐ Toppnivå','oppg');
+      opp.disabled=niv>=4||mine.penger<p; opp.onclick=()=>{mine.penger-=p; mine.robotNiv=niv+1; endret(); paNytt();}; kort.append(opp);
     }
     nett_.append(kort);
   }

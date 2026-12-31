@@ -159,7 +159,7 @@ const STAB={renhold:{navn:'Renholdere',en:'renholder',ikon:'🧹',pris:1500,lonn
   tommer:{navn:'Søppeltømmere',en:'søppeltømmer',ikon:'🚛',pris:1800,lonn:100,maks:3},
   dyrepasser:{navn:'Dyrepassere',en:'dyrepasser',ikon:'🥅',pris:2500,lonn:120,maks:2,lvl:2},
   skadedyr:{navn:'Skadedyrbekjempere',en:'skadedyrbekjemper',ikon:'🪤',pris:2500,lonn:120,maks:2,lvl:3}};
-const ROBOT_PRIS=[8000,20000];
+const ROBOT_PRIS=[8000,20000,45000]; // nivå 4 støvsuger alt den passerer
 const UHELL_NIVAA=2, REPARER_PRIS=600, MAKS_FEIL=3;
 const kanRyke = u => !u.apner&&!['pynt'].includes(ITEM[u.id].cat)&&u.id!=='trapp'&&!BARE_NED.includes(u.id);
 const ANSETT_PRIS=1500, LONN_MIN=100, MAKS_RENHOLD=5, MAKS_SOL=40;

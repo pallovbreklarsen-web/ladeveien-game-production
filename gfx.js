@@ -1024,13 +1024,14 @@ function vekter(x,y,fase){
   rekt(x-4,y-13,8,2,'#facc15'); ell(x,y-23,5,2,'#111827'); rekt(x-3.6,y-26,7.2,3.4,'#111827'); sirk(x,y-24.3,1,'#facc15');
 }
 function robot(x,y,fase,vasking,niv=1){
-  const s=vasking?Math.sin(vasking*30)*2:0, X=x+s, k=1+(niv-1)*.12, lys=['#e5e7eb','#bde0fe','#ffe08a'][niv-1];
+  const s=vasking?Math.sin(vasking*30)*2:0, X=x+s, k=1+Math.min(niv-1,2)*.12, lys=['#e5e7eb','#bde0fe','#ffe08a','#e5dbff'][niv-1];
   G.save(); G.translate(X,y); G.scale(k,k);
   ell(0,0,11,5,'#00000030'); ell(0,-3,10,5.5,'#6b7280'); ell(0,-7,10,5.5,lys);
   ell(0,-9,6,3.2,'#1f2937'); sirk(-2,-9.2,1.2,'#22d3ee'); sirk(2,-9.2,1.2,'#22d3ee');
   strek([[5,-11],[7,-17]],'#6b7280',1.2); sirk(7,-18,1.8,vasking?'#22c55e':'#f97316');
-  for(const d of [-9,9]) ell(d,-1,3.5,1.6,['#4cc9f0','#4361ee','#f4a100'][niv-1]);
+  for(const d of [-9,9]) ell(d,-1,3.5,1.6,['#4cc9f0','#4361ee','#f4a100','#7048e8'][niv-1]);
   for(let i=0;i<niv;i++) sirk(-3+i*3,-4.6,.9,'#ffd23f');
+  if(niv>3){G.strokeStyle='#7048e8aa'; G.lineWidth=1; for(const r of [13,16]){G.beginPath(); G.ellipse(0,-3,r,r*.5,0,0,7); G.stroke();}}   // sugering
   G.restore();
 }
 function klovn(x,y,fase,t){
