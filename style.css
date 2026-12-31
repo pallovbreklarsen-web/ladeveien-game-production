@@ -136,3 +136,7 @@ nav{gap:2px;padding-left:3px;padding-right:3px}nav svg{width:30px;height:30px}na
 .flis.ansatt button.pris:disabled{opacity:1}
 .flis.ansatt button.pris:disabled{background:#c3c8d4;box-shadow:0 2px 0 #9aa1b1}
 .flis.ansatt:not(.last) button.pris{min-height:26px}
+
+.luke{overflow:hidden;border-top:8px solid #343a40;border-radius:6px;margin-bottom:12px}
+.foto{position:static;display:block;width:100%;height:auto;box-shadow:0 4px 12px #0004;animation:utskrift 1.6s ease-out}
+@keyframes utskrift{from{transform:translateY(-100%)}to{transform:none}}

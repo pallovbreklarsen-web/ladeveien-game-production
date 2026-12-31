@@ -483,7 +483,9 @@ function innredning(it,b,h){
     add(.05,h/2,()=>{for(let k=0;k<3;k++){const y0=.35+k*.45; if(y0>h-.5) continue; poly([P(.03,y0,14),P(.03,y0+.34,14),P(.03,y0+.34,29),P(.03,y0,29)],'#fff','#222',1.2); poly([P(.04,y0+.04,16),P(.04,y0+.3,16),P(.04,y0+.3,27),P(.04,y0+.04,27)],['#74c0fc','#ffa94d','#8ce99a'][k]);}});
     const stativet=(i,j,f)=>{skygge(i,j,9); const [x,y]=P(i,j); for(const dx of [-7,0,7]) strek([[x,y-17],[x+dx,y+(dx?0:3)]],'#495057',1.3); f(x,y-17);};
     add(b*.35,h*.6,()=>stativet(b*.35,h*.6,(x,y)=>VARE.kamera(x,y+1)));
-    add(b-.35,h*.5,()=>stativet(b-.35,h*.5,(x,y)=>{rekt(x-8,y-14,16,14,'#212529'); rekt(x-6,y-12,12,10,'#fff9db');}));
+    add(b-.3,h*.55,()=>{ // photobooth med forheng og blits
+      const i=b-.62,j=h*.3; skygge(i+.25,j+.3,18); boks(i,j,0,.5,.62,32,'#7048e8'); poly([P(i,j+.62,2),P(i+.36,j+.62,2),P(i+.36,j+.62,24),P(i,j+.62,24)],'#e03131'); for(let k=1;k<4;k++) strek([P(i+k*.09,j+.62,2),P(i+k*.09,j+.62,24)],'#a51111',1);
+      const [x,y]=P(i+.25,j+.31,38); rekt(x-13,y-5,26,10,'#ffd43b'); G.font='900 7px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillStyle='#212529'; G.fillText('FOTO',x,y+.5); sirk(x+15,y-4,2.5,'#ffffff');});
     add(.8,h-.35,()=>disk(.25,h-.55,b-1,.34,9,'#1f2d3d',['objektiv','kamera','mobil'],n,.32));
     add(b-.4,h-.25,()=>person(...P(b-.4,h-.25),'#495057',0,3));
     return ting.sort((p,q)=>p.d-q.d);

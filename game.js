@@ -264,6 +264,7 @@ function tegn(){
   for(const k of kunder) if(k.alarm&&!k.ri&&k.f===etasje) merke(...P(...snuPunkt(k.x+.5+k.dx,k.y+.5+k.dy),32),'🚨');
   if(savnet&&savnet.barn.f===etasje) merke(...P(...snuPunkt(savnet.barn.x+.5,savnet.barn.y+.5),30+Math.abs(Math.sin(klokke*4))*5),'😢');
   for(const u of her) if(u.slutt){const v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r), [x,y]=P(v.x+b/2,v.y+h/2,34); rekt(x-20,y-9,40,18,'#e03131'); G.font='800 11px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillStyle='#fff'; G.fillText('⏳ '+dagerPop(u)+' d',x,y);}
+  tegnArr();
   tegnBoble();
   if(valgt&&iEtg(valgt,etasje)){const v=snuHus(valgt), [b,h]=dims(ITEM[v.id],v.r); poly(flate(v.x,v.y,b,h),'#ffffff33','#ffffff',3);}
   if(spok&&iEtg(spok,etasje)){const v=snuHus(spok), [b,h]=dims(ITEM[v.id],v.r), ok=kanSta();
@@ -893,6 +894,8 @@ function velgHus(u){
   if(u.feil) l.push(['🔧 Reparer '+kr(REPARER_PRIS),()=>{mine.penger-=REPARER_PRIS; reparer(u); velgHus(u);},'ja',mine.penger<REPARER_PRIS]);
   else if(!u.apner&&!u.slutt&&kanOppgr(u)&&u.niv<3){const p=oppgrPris(u);
     l.push(['⭐ Oppgrader '+kr(p),()=>{mine.penger-=p; u.niv++; LYD.spill('bygg'); endret(); velgHus(u);},'ja',mine.penger<p]);}
+  if(u.id==='vinkjeller'&&!u.apner){ if(u.niv>=3) l.push(['🍾 Arrangement',()=>arrArk(u),'ja']); }
+  if(u.id==='foto'&&!u.apner) l.push(['📸 Photobooth',boothArk,'ja']);
   knapper(l); toast(u.apner?'🚧 '+it.navn+' åpner om '+Math.ceil((u.apner-mine.tid)/24)+' dag(er)':it.cat==='vei'||(it.cat==='pynt'&&u.id!=='benk')||it.cat==='auto'?it.navn:it.navn+' · nivå '+u.niv+' av 3');
 }
 function utvid(){
@@ -1006,7 +1009,7 @@ function løkke(nå){
       // fornøyde kunder tiltrekker flere
       nesteKunde=Math.max(.5,4/Math.max(1,n))*(1.6-S.score/100)/trekk;
     }
-    klokkeSteg(dt); visUr(); const natt=erNatt()?1.5:1;
+    klokkeSteg(dt); visUr(); LYD.natt(timen()>=STENGER+.5||timen()<9); const natt=erNatt()?1.5:1;
     trafikkSteg(dt); flyttKunder(dt); flyttVaskere(dt*natt); flyttFiksere(dt*natt); flyttVakter(dt); flyttNisser(dt); flyttKlovner(dt); flyttDyr(dt); lagSoppel(dt); flyttStjerne(dt); flyttSavnet(dt); klokke+=dt; uhell(dt); lonn(dt); LYD.folk(kunder.length); tegn();
   }
   requestAnimationFrame(løkke);

@@ -47,6 +47,90 @@ const dagerPop=u=>Math.max(1,Math.ceil((u.slutt-(S.tid??10))/24));
 function sjekkPopup(){
   for(const u of [...mine.hus]) if(u.slutt&&mine.tid>=u.slutt){mine.hus.splice(mine.hus.indexOf(u),1); toast('👋 '+ITEM[u.id].navn+' har pakket sammen. Takk for besøket!'); endret();}
 }
+// ---------- badeland: meldinger over høyttaleranlegget ----------
+let badeTid=45, badeNr=0;
+function badeRop(dt){
+  if(!(mine.ute||{}).bad||!erApent()||timen()>STENGER-1) return;
+  if((badeTid-=dt)>0) return;
+  badeTid=90+Math.random()*60; LYD.rop(BADEMELDINGER[badeNr++%BADEMELDINGER.length]);
+}
+// ---------- arrangementer i vinkjelleren (krever nivå 3) ----------
+const ARRANGEMENT=[
+  {navn:'Blindsmaking',ikon:'🙈',pris:2000,timer:12,inn:300},
+  {navn:'Produsentbesøk',ikon:'🍇',pris:3000,timer:12,inn:450},
+  {navn:'Sherryaften',ikon:'🥃',pris:4000,timer:12,inn:550},
+  {navn:'Winemakers dinner',ikon:'🍽️',pris:9000,timer:24,inn:650}];
+function arrSteg(timer){
+  for(const u of mine.hus){
+    if(!u.arr||!erApent()) continue;
+    const a=ARRANGEMENT[u.arr.nr], t=Math.min(timer,u.arr.igjen); u.arr.igjen-=t; mine.kasse=(mine.kasse||0)+a.inn*t;
+    if(u.arr.igjen<=0){delete u.arr; toast('🍾 '+a.navn+' er over. Takk for i kveld!'); endret();}
+  }
+}
+function arrArk(u){
+  const ut=[el('p',u.arr?'Nå pågår '+ARRANGEMENT[u.arr.nr].navn+'. Neste kan settes opp når det er ferdig.':'Velg et arrangement. Det gir ekstra inntekt hver time senteret er åpent.')];
+  ARRANGEMENT.forEach((a,nr)=>{
+    const b=el('button',a.ikon+' '+a.navn+' · '+kr(a.pris)+' · '+a.timer/12+(a.timer>12?' dager':' dag')+' · +'+a.inn+' kr/t','knapp');
+    b.disabled=!!u.arr||mine.penger<a.pris;
+    b.onclick=()=>{mine.penger-=a.pris; u.arr={nr,igjen:a.timer}; LYD.spill('champagne'); endret(); lukk(); velgHus(u); toast(a.ikon+' '+a.navn+' er i gang!');};
+    ut.push(b);
+  });
+  ark('🍷 Arrangement',ut);
+}
+function tegnArr(){ // vimpel over vinkjelleren mens det pågår
+  for(const u of S.hus) if(u.arr&&iEtg(u,etasje)){
+    const a=ARRANGEMENT[u.arr.nr], v=snuHus(u), [b,h]=dims(ITEM[v.id],v.r), [x,y]=P(v.x+b/2,v.y+h/2,78+Math.sin(klokke*3)*3);
+    G.save(); G.font='800 11px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; const tekst=a.ikon+' '+a.navn, w=G.measureText(tekst).width+16;
+    rekt(x-w/2,y-10,w,20,'#7a1028'); rekt(x-w/2,y+8,w,2,'#e6c068'); G.fillStyle='#fff'; G.fillText(tekst,x,y+1);
+    for(let i=0;i<4;i++){const f=(klokke*.7+i*.25)%1; sirk(x-w/2+8+i*(w-16)/3+Math.sin(klokke*4+i)*3,y-12-f*16,1.5+(i%2),'#ffe9a8');}
+    G.restore();
+  }
+}
+// ---------- photobooth i fotobutikken ----------
+const har=(id,niv=2)=>mine.hus.some(u=>u.id===id&&u.niv>=niv&&!u.apner);
+// hver bildetype: tekst, hva som kreves, og rekvisittene (emoji, x, y, størrelse)
+const BILDER=[ // hodene står i (±11,-10)
+  {t:'Tidenes dummeste grimase',p:[['🤪',0,-25,13]]},
+  {t:'Bestevenner for alltid',p:[['💕',0,-21,11]]},
+  {t:'«Var det nå den tok bildet?»',p:[['❓',20,-24,10],['💨',-23,-6,11]]},
+  {t:'Solbrillegjengen',p:[['🕶️',-11,-9,11],['🕶️',11,-9,11]]},
+  {t:'Løs hund i boksen!',krav:['musti',2],p:[['🐶',0,0,18]]},
+  {t:'Papegøyen ville også være med',krav:['zoo',2],p:[['🦜',-11,-22,13]]},
+  {t:'Skål for Anders!',krav:['vinkjeller',2],p:[['🥂',0,-1,16],['🍾',23,-8,12]]},
+  {t:'Vannmelon er en hatt nå',krav:['julian',2],p:[['🍉',-11,-20,14],['🍉',11,-20,14]]},
+  {t:'Bamsen tok all plassen',krav:['bamser',2],p:[['🧸',0,-4,26]]},
+  {t:'Én sokk hver, det holder',krav:['sokk',2],p:[['🧦',-11,-20,13],['🧦',11,-20,13]]},
+  {t:'Glitter overalt',krav:['bedazzle',2],p:[['💎',-20,-22,10],['✨',0,-25,13],['💎',20,-18,10]]},
+  {t:'Ett sekund før game over',krav:['albert',2],p:[['🎮',0,0,17],['👾',20,-24,11]]},
+  {t:'Pizza i fleisen',krav:['peppes',2],p:[['🍕',-11,-9,15]]},
+  {t:'Kronet til burgerkonge',krav:['bk',2],p:[['👑',-11,-19,13],['🍔',10,0,13]]},
+  {t:'Bygget en kompis',krav:['lego',2],p:[['🤖',0,-4,18],['🧱',-22,-22,10]]},
+];
+const bildeMulig=()=>BILDER.filter(b=>!b.krav||har(...b.krav));
+let forrigeBilde=null;
+function lagBilde(){
+  const mulig=bildeMulig().filter(b=>b!==forrigeBilde);
+  // nye typer dukker oftere opp enn grunnbildene
+  const lodd=mulig.flatMap(b=>b.krav?[b,b,b]:[b]), bilde=forrigeBilde=velg(lodd);
+  const c=document.createElement('canvas'); c.width=600; c.height=520; c.className='foto';
+  const forrige=G, folk=utenFolk; G=c.getContext('2d'); utenFolk=false;
+  G.fillStyle='#ffffff'; G.fillRect(0,0,600,520);
+  G.fillStyle=velg(['#ffd6e7','#d0ebff','#fff3bf','#d3f9d8','#e5dbff']); G.fillRect(30,30,540,390);
+  G.save(); G.beginPath(); G.rect(30,30,540,390); G.clip(); G.translate(300,370); G.scale(9,9);
+  for(const x of [-11,11]){G.save(); G.translate(x,9); G.rotate((x<0?1:-1)*(Math.random()*.16)); person(0,0,velg(REGNBUE),0,Math.random()*12|0); G.restore();}
+  for(const [e,x,y,s] of bilde.p) emoji(x,y+(Math.random()*3-1.5),e,s);
+  if(sesong().id==='jul') emoji(20,-3,'🎄',9);
+  G.restore();
+  G.fillStyle='#212529'; G.font='italic 700 30px sans-serif'; G.textAlign='center'; G.textBaseline='middle'; G.fillText(bilde.t,300,455,560);
+  G.fillStyle='#868e96'; G.font='600 18px sans-serif'; G.fillText((mine.senter||'Kjøpesenteret')+' · Dag '+dagen(),300,495,560);
+  G=forrige; utenFolk=folk; return c;
+}
+function boothArk(){
+  const c=lagBilde(), n=bildeMulig().length, ny=el('button','📸 Ta et nytt bilde','knapp bla');
+  ny.onclick=boothArk; LYD.spill('print');
+  const luke=el('div',undefined,'luke'); luke.append(c);
+  ark('📸 Photobooth',[luke,ny,el('p',n+' av '+BILDER.length+' bildetyper. Oppgrader butikkene til nivå 2 for flere.')]);
+}
 // ---------- tankebobler: trykk på folk ----------
 let boble=null;
 const velg=l=>l[Math.random()*l.length|0];
@@ -124,11 +208,13 @@ function klokkeSteg(dt){
   const nå=timen(mine), passert=t=>for_<t&&nå>=t&&dagen(mine)===dagFor;
   for(const u of mine.hus) if(u.apner&&mine.tid>=u.apner) ferdigBygget(u);
   sjekkPopup();
+  badeRop(dt); arrSteg(dt/TIME_SEK);
   if(passert(APNER)){slippInn=venter; venter=0; const se=sesong(mine); toast(se.id!==mine.sesongSett?se.ikon+' Ny årstid: '+se.navn+'!':'☀️ Senteret åpner! Dag '+dagen(mine)); mine.sesongSett=se.id; slippInnVinko(); endret();}
   if(erApent()){ // stasjonene tjener penger hver time senteret er åpent
     for(const id in UTE_TIME) mine.kasse=(mine.kasse||0)+((mine.ute||{})[id]||0)*UTE_TIME[id]*dt/TIME_SEK;
     if(mine.kasse>=10){const hele=Math.floor(mine.kasse); mine.penger+=hele; mine.kasse-=hele; hud();}
   }
+  if(passert(STENGER-.4)&&dagen(mine)%2===1) LYD.rop(STENGEMELDINGER[Math.floor(dagen(mine)/2)%STENGEMELDINGER.length]);   // bare annenhver dag
   if(passert(STENGER)){stengesenteret(); endret();}
   if(passert(STENGER+.8)){kunder=[];}
   if(slippInn>0&&Math.random()<dt*3){nyKunde(); slippInn--;}
