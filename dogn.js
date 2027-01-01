@@ -229,12 +229,68 @@ function korpsist(x,y,fase,nr){
   else{strek([[x+3,y-8],[x+9,y-14],[x+8,y-24]],'#e6b800',3.5); ell(x+8,y-27,6,4,gull); ell(x+8,y-27,3,2,'#8a5a00');}   // tuba
   if(nr%2===0){const f=(klokke*.9+nr*.3)%1; G.save(); G.globalAlpha=1-f; emoji(x+9+Math.sin(klokke*4+nr)*4,y-30-f*22,nr%4?'🎵':'🎶',9); G.restore();}
 }
+// ---------- nyttårsfeiringen: skjer én eneste gang for hver spiller ----------
+const FEST={ned:10,slutt:45,frist:Date.UTC(2027,0,8)};
+let fest=null;
+const midnatt=()=>!!fest&&fest.t>=FEST.ned;
+function sjekkFest(){ // vises ved første pålogging etter nyttår
+  if(fest||besoker||mine.nyttar||Date.now()>FEST.frist) return;
+  const knapp=el('button','🎆 Start nyttårsfeiringen','knapp gronn');
+  knapp.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom));z-index:40;width:auto;white-space:nowrap;padding:16px 24px;font-size:18px';
+  fest={t:-1,smell:0,knapp}; knapp.onclick=()=>{fest.t=0; seInngang(); knapp.remove(); mine.nyttar=1; endret(); toast('🥂 Hele senteret teller ned!');};
+  document.body.append(knapp); seInngang();
+}
+function seInngang(){const [ix]=inngang(S); cam.z=1.25; [cam.x,cam.y]=iso(...snuPunkt(ix+.5,S.h-1));}
+function avbrytFest(){if(fest){fest.knapp.remove(); fest=null; urTekst='';}}
+function festSteg(dt){
+  if(!fest||fest.t<0) return;
+  const for_=fest.t; fest.t+=dt;
+  if(for_<FEST.ned&&fest.t>=FEST.ned){LYD.foran('fanfare1'); toast('🎉 Godt nytt år!');}
+  if(fest.t>FEST.ned&&(fest.smell-=dt)<=0){fest.smell=.35+Math.random()*.6; LYD.smell();}
+  if(fest.t>=FEST.slutt){avbrytFest(); toast(mine.hus.some(u=>u.id==='trening')?'🎆 Godt nytt år!':'🏋️ Nyttårsforsett! Kundene vil ha treningssenter. Bygg det under Fasilitet.');}
+}
+function festFolk(){ // folkemengden foran inngangen, med stjerneskudd
+  if(!fest||etasje) return;
+  const [ix]=inngang(S), H=S.h, ja=midnatt();
+  for(let i=0;i<22;i++){
+    const dx=-3.6+(i%11)*.78+(i>10?.35:0), dy=.35+(i>10?.6:0)+(i%3)*.08;
+    const [x,y]=P(...snuPunkt(ix+dx,H+dy)), hopp=ja?Math.abs(Math.sin(klokke*5+i))*5:0;
+    ell(x,y,6,2.5,'#00000030'); person(x,y-hopp,'hsl('+(i*67)+' 70% 55%)',0,i*3+2);
+    if(i%3===0){strek([[x+5,y-hopp-9],[x+9,y-hopp-22]],'#ced4da',1); for(let k=0;k<6;k++){const a=klokke*9+k*1.05+i, r=3+(k%3)*2.5; sirk(x+9+Math.cos(a)*r,y-hopp-23+Math.sin(a)*r,1,k%2?'#fff3bf':'#ffd43b');}}
+    else if(ja&&i%3===1) emoji(x+8,y-hopp-18,'🥂',10);
+  }
+}
+const slump=n=>{const v=Math.sin(n*127.1)*43758.5453; return v-Math.floor(v);};   // samme tall hver gang, så raketten holder banen
+function festTegn(){ // raketter og tekst over hele skjermen
+  if(!fest) return;
+  const d=devicePixelRatio||1; ctx.save(); ctx.setTransform(d,0,0,d,0,0);
+  const t=fest.t, F=['#ff6b6b','#ffd43b','#69db7c','#4dabf7','#e599f7','#ff922b','#ffffff'];
+  if(t>FEST.ned){
+    for(let n=0,start=FEST.ned;start<t&&start<FEST.slutt-2.5;n++,start+=.28){
+      const a=t-start; if(a>2.6) continue;
+      const x=VW*(.08+.84*slump(n+1)), topp=VH*(.12+.38*slump(n+2)), f=F[n%7];
+      if(a<.7){const k=a/.7, y=VH-(VH-topp)*(1-(1-k)*(1-k)); ctx.strokeStyle='#ffe8a3cc'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.moveTo(x,y+26); ctx.lineTo(x,y); ctx.stroke(); ctx.fillStyle=f; ctx.beginPath(); ctx.arc(x,y,3,0,7); ctx.fill(); continue;}
+      const e=(a-.7)/1.9, r=(60+70*slump(n+3))*(1-Math.pow(1-e,3)), fall=e*e*45;
+      ctx.globalAlpha=Math.max(0,1-e*e);
+      for(let k=0;k<30;k++){const v=k/30*6.283, s=k%2?1:.62, px=x+Math.cos(v)*r*s, py=topp+Math.sin(v)*r*s+fall;
+        ctx.strokeStyle=k%5?f:'#ffffff'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x+(px-x)*.75,topp+(py-topp)*.75); ctx.lineTo(px,py); ctx.stroke();
+        ctx.fillStyle=ctx.strokeStyle; ctx.beginPath(); ctx.arc(px,py,2.2,0,7); ctx.fill();}
+      ctx.globalAlpha=1;
+    }
+  }
+  const skriv=(s,y,px,farge)=>{ctx.font='900 '+px+'px ui-rounded,-apple-system,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.lineJoin='round'; ctx.lineWidth=px/6; ctx.strokeStyle='#1a1446'; ctx.strokeText(s,VW/2,y); ctx.fillStyle=farge; ctx.fillText(s,VW/2,y);};
+  if(t>=0&&t<FEST.ned){const igjen=Math.ceil(FEST.ned-t), s=1+.35*((t%1)<.25?1-(t%1)*4:0); skriv(String(igjen),VH*.36,Math.round(120*s),'#ffd43b');}
+  else if(t>=FEST.ned){skriv('Godt nytt år!',VH*.3,Math.min(46,VW/8.5),'#ffd43b'); skriv('2027',VH*.3+58,54,'#ffffff');}
+  else skriv('Nyttårsaften på senteret',VH*.3,Math.min(27,VW/14),'#ffffff');
+  ctx.restore();
+}
 // ---------- tankebobler: trykk på folk ----------
 let boble=null;
 const velg=l=>l[Math.random()*l.length|0];
 const SESONGPRAT={jul:['Jeg mangler julegave til svigermor …','Lukter det pepperkaker her?'],vinter:['Brr! Godt å være inne.','Jeg trenger varmere sokker.'],paske:['Hvor har påskeharen gjemt egget?','Kvikk Lunsj og appelsin!'],
   vaar:['Endelig vår!','Jeg må ha blomster til balkongen.'],mai:['Gratulerer med dagen!','Dette blir min fjerde is i dag.'],sommer:['Det er så varmt! Is, takk.','Jeg burde vært på stranda.'],halloween:['BØ!','Knask eller knep?'],black:['70 % rabatt?! Unna vei!','Jeg trengte egentlig ikke en tredje TV.']};
 function tankeKunde(k){
+  if(!k.alarm&&!k.tyv&&!mine.hus.some(u=>u.id==='trening')&&Math.random()<.35) return velg(['Dere må få et treningssenter her!','Nyttårsforsett: trene mer. Men hvor?','Har dere ikke treningssenter?','Januar og ingen steder å løpe …']);
   if(k.alarm) return velg(['Du tar meg aldri!','Jeg bare låner den …','Oi. Er det vakter her?']);
   if(k.tyv) return velg(['*plystrer uskyldig*','Ingen ser meg vel?']);
   if(k.savn) return k.savn;
@@ -318,12 +374,13 @@ function klokkeSteg(dt){
   if(slippInn>0&&Math.random()<dt*3){nyKunde(); slippInn--;}
 }
 function visUr(){
+  if(fest){const tekst='🌙 '+(midnatt()?'00:00 · 1. januar':'23:59 · Nyttårsaften'); if(tekst!==urTekst){urTekst=tekst; document.getElementById('ur').textContent=tekst;} return;}
   const t=timen(), tekst=(erNatt()?'🌙':t<APNER?'🌅':t<STENGER?'☀️':'🌆')+' '+klokkeslett(t)+' · Dag '+dagen()+' · '+(erApent()?'Åpent':t>=9&&t<APNER?'Åpner 10':'Stengt')+' · '+sesong().ikon+' '+sesong().navn;
   if(tekst!==urTekst){urTekst=tekst; document.getElementById('ur').textContent=tekst;}
 }
 // mørket legges over hele bildet om kvelden og natten
 function morke(){
-  const t=timen(), a=t>=22.5||t<7?.45:t<9?.45*(9-t)/2:t>21?.45*(t-21)/1.5:0;
+  const t=timen(), a=fest?.58:t>=22.5||t<7?.45:t<9?.45*(9-t)/2:t>21?.45*(t-21)/1.5:0;
   if(a<=0) return;
   ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='rgba(14,20,70,'+a+')'; ctx.fillRect(0,0,cv.width,cv.height); ctx.restore();
   // lys ved inngangen og i butikkene som har vaktlys

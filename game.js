@@ -255,7 +255,9 @@ function tegn(){
   if(!etasje) pyntFram();
   koUtenfor();
   morke();
+  festFolk();
   dryss();
+  festTegn();
   // varsler tegnes øverst, så de ikke skjules av bygg
   { // kø-varsel over toalettene
     const wc=her.filter(u=>u.id==='wc'), kap=S.hus.reduce((a,u)=>a+(u.id==='wc'?WC_KAP[u.niv]:0),0);
@@ -953,7 +955,7 @@ function venner(){
   ark('Venner',ut);
 }
 function besokStart(v){
-  lukk(); nullstill(); besoker=true; kunder=[]; vaskere=[]; fiksere=[]; vakter=[]; nisser=[]; klovner=[]; losdyr=[]; passere=[]; bekjempere=[]; stjerne=null; savnet=null; stjerneVent=0;
+  lukk(); nullstill(); avbrytFest(); besoker=true; kunder=[]; vaskere=[]; fiksere=[]; vakter=[]; nisser=[]; klovner=[]; losdyr=[]; passere=[]; bekjempere=[]; stjerne=null; savnet=null; stjerneVent=0;
   S=Object.assign(newState(),v,{w:Math.min(18,+v.w||START_W),h:Math.min(20,+v.h||START_H),score:+v.score||50,gang:v.gang||{},sol:v.sol||{},hus:(v.hus||[]).filter(u=>ITEM[u.id]),etg:Math.max(1,Math.min(MAKS_ETG,+v.etg||1)),sop:0,tommer:0,park:v.park||{},vinko:+v.vinko||0,tid:+v.tid||12});
   visEtasje(0);
   $('meny').hidden=true; $('meny').style.display='none';
@@ -1030,7 +1032,7 @@ function løkke(nå){
       // fornøyde kunder tiltrekker flere
       nesteKunde=Math.max(.5,4/Math.max(1,n))*(1.6-S.score/100)/trekk;
     }
-    klokkeSteg(dt); visUr(); LYD.natt(timen()>=STENGER+.5||timen()<9); const natt=erNatt()?1.5:1;
+    sjekkFest(); if(fest) festSteg(dt); else klokkeSteg(dt); visUr(); LYD.natt(!!fest||timen()>=STENGER+.5||timen()<9); const natt=erNatt()?1.5:1;
     trafikkSteg(dt); flyttKunder(dt); flyttVaskere(dt*natt); flyttFiksere(dt*natt); flyttVakter(dt); flyttNisser(dt); flyttKlovner(dt); flyttDyr(dt); lagSoppel(dt); flyttStjerne(dt); flyttSavnet(dt); klokke+=dt; uhell(dt); lonn(dt); LYD.folk(kunder.length); tegn();
   }
   requestAnimationFrame(løkke);

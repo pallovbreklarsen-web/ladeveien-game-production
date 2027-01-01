@@ -118,6 +118,7 @@ const ITEMS = [
  ['costco','Costco','varehus',5,4,85000,11,1400,'#b0182b','📦'],
  ['lv','Louis Vuitton','klar',3,3,110000,15,1800,'#4a2f1d','👜'],
  ['albert','Alberts Gamer Universe','nisje',4,3,95000,12,1700,'#3b1d8f','🎮'],
+ ['trening','Treningssenter','helse',4,3,24000,3,450,'#e8590c','🏋️'],
  ['ikea','IKEA','hjem',5,4,90000,12,1500,'#0058a3','🔩']
 ].map(a=>({id:a[0],navn:a[1],cat:a[2],b:a[3],h:a[4],pris:a[5],lvl:a[6],inn:a[7],farge:a[8],ikon:a[9]}));
 // det som bygges utenfor senteret (fast plass, ett av hver)

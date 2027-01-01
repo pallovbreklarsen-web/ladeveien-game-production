@@ -71,6 +71,13 @@ const LYD=(()=>{
   foran(n){if(!av&&ac){ko.unshift(n); if(opptatt) opptatt.stop(); else neste();}},   // går foran køen og avbryter det som spilles
   rop(n){if(!av&&ac&&!ko.includes(n)){ko.push(n); neste();}},
   folk(n){const ny=.3+.6*Math.min(1,n/20); if(Math.abs(ny-niva)>.02){niva=ny; juster();}}, // flere folk = mer lyd
+  smell(){ // rakettsmell laget av støy
+    if(av||!ac||ac.state!=='running') return;
+    const t=ac.currentTime, b=ac.createBuffer(1,ac.sampleRate*.8|0,ac.sampleRate), d=b.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)*(i>d.length*.15&&Math.random()<.004?6:1);
+    const s=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); s.buffer=b; f.type='lowpass'; f.frequency.value=600+Math.random()*1800; g.gain.value=.25+Math.random()*.25;
+    s.connect(f).connect(g).connect(ac.destination); s.start(t);
+  },
   spill(n,styrke=1){
     if(av||!ac||!buf[n]) return;
     const s=ac.createBufferSource(), g=ac.createGain(); s.buffer=buf[n]; g.gain.value=styrke; s.connect(g).connect(ac.destination); s.start();

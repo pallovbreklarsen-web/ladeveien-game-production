@@ -439,6 +439,7 @@ function innredning(it,b,h){
     add(b*.6,h*.55,()=>{const [x,y]=P(b*.6,h*.55); ell(x,y-3,6,4,'#4b5d7a'); sirk(x,y-10,4.5,'#c98e62');});
     return ting.sort((p,q)=>p.d-q.d);
   }
+  if(id==='trening'){ treningInne(b,h,add); return ting.sort((p,q)=>p.d-q.d); }
   if(c==='helse'){
     add(.1,.1,()=>reol(.12,.08,b-.24,'i',2,id==='fysio'?['manual','flaske','basket']:['flaske','eske','boker','hermetikk'],n,.3));
     const benk=(i,j,farge)=>{skygge(i+.4,j+.2,20); boks(i,j,0,.8,.38,7,'#adb5bd'); boks(i,j,7,.8,.38,3,farge);};
@@ -575,6 +576,34 @@ function innredning(it,b,h){
   return ting.sort((p,q)=>p.d-q.d);
 }
 
+// ---------- treningssenter: speilvegg, tredemøller, sykler, vekter og matter ----------
+function treningInne(b,h,add){
+  const hud='#ffd9b5';
+  add(0,.01,()=>{ // speilvegg og skilt
+    for(const i of rad(.25,b-1,.7)){poly([P(i,.02,5),P(i+.6,.02,5),P(i+.6,.02,28),P(i,.02,28)],'#cfe8ff','#495057',1.2); strek([P(i+.1,.02,9),P(i+.35,.02,24)],'#ffffffcc',1.4);}
+    for(let j=.3;j<h-.3;j+=.5) strek([P(.02,j,6),P(.02,j+.34,6)],'#e8590c',3);
+    tekst_(b*.5,.03,33,'TRENING','#fff',10,'#e8590c');});
+  const molle=(i,j,f)=>add(i+.3,j+.4,()=>{skygge(i+.22,j+.4,18); boks(i,j,0,.4,.75,4,'#343a40'); poly(flate(i+.06,j+.1,.28,.6,4.2),'#6c757d');
+    strek([P(i+.04,j+.06,4),P(i+.04,j+.06,22)],'#adb5bd',1.8); strek([P(i+.36,j+.06,4),P(i+.36,j+.06,22)],'#adb5bd',1.8); boks(i+.04,j+.02,21,.32,.08,6,'#212529');
+    const [x,y]=P(i+.2,j+.45,5); person(x,y,f,2.2,(i*7|0)+2); sirk(x+6,y-22,1.3,'#74c0fc'); sirk(x-6,y-19,1,'#74c0fc');});
+  rad(.25,b-1.4,.62).forEach((i,k)=>molle(i,.18,['#e03131','#1c7ed6','#2f9e44','#9c36b5','#f08c00'][k%5]));
+  add(b-.45,.6,()=>{ // vektstativ med manualer
+    const i=b-.6; boks(i,.25,0,.3,h*.45,5,'#495057'); boks(i+.06,.3,5,.18,h*.45-.1,9,'#343a40');
+    for(let k=.38;k<h*.45+.1;k+=.2) for(const z of [6,15]){const [x,y]=P(i+.15,k,z); strek([[x-4,y-2],[x+4,y+2]],'#adb5bd',1.4); sirk(x-4,y-2,2.4,'#212529'); sirk(x+4,y+2,2.4,'#212529');}});
+  add(1.1,h*.55,()=>{ // benkpress
+    const i=.4,j=h*.48; skygge(i+.45,j+.2,20); boks(i+.1,j+.1,0,.75,.24,7,'#212529'); const [x,y]=P(i+.45,j+.22,8); ell(x,y-1,9,3.4,'#e8590c'); sirk(x-10,y-3,3.6,hud);
+    for(const d of [-.02,.46]) strek([P(i+.2,j+d,0),P(i+.2,j+d,22)],'#868e96',2);
+    strek([P(i+.2,j-.22,23),P(i+.2,j+.66,23)],'#ced4da',2); for(const d of [-.22,.66]){const [a,c]=P(i+.2,j+d,23); ell(a,c,3,7,'#212529'); sirk(a,c,1.5,'#868e96');}
+    strek([[x-6,y-2],P(i+.2,j+.1,23)],hud,2); strek([[x-4,y],P(i+.2,j+.34,23)],hud,2);});
+  rad(b*.45,b-1.35,.55).forEach((i,k)=>add(i+.25,h*.55+.2,()=>{ // spinningsykler
+    const j=h*.5; skygge(i+.2,j+.2,14); const [x,y]=P(i+.2,j+.2); ell(x+7,y-6,5.5,5.5,'#212529'); sirk(x+7,y-6,2,'#e8590c');
+    strek([[x-7,y],[x-3,y-12],[x+7,y-6],[x+9,y-19]],'#495057',2); strek([[x+6,y-19],[x+13,y-19]],'#212529',2); person(x-2,y-7,['#0ca678','#f03e3e','#4263eb'][k%3],1.5,k*3+5);}));
+  rad(.3,b-1.1,.85).forEach((i,k)=>add(i+.4,h-.3,()=>{ // matter med styrke og yoga
+    const j=h-.55, [x,y]=P(i+.35,j+.18); poly(flate(i,j,.7,.38,.5),['#845ef7','#20c997','#f06595','#339af0'][k%4],'#00000030',.7);
+    if(k%2){person(x,y,['#fab005','#d6336c'][k%4>>1],0,k*5+1); for(const d of [-1,1]){strek([[x+d*4,y-12],[x+d*11,y-22]],hud,2); strek([[x+d*8,y-23],[x+d*14,y-21]],'#495057',1.6); sirk(x+d*8,y-23,2,'#212529'); sirk(x+d*14,y-21,2,'#212529');}}
+    else{ell(x,y-4,9,3.4,'#0b7285'); sirk(x-10,y-7,3.8,hud); ell(x-11,y-9,3.6,2,'#5c3a21'); strek([[x+7,y-4],[x+12,y-1]],hud,2.2); strek([[x-5,y-3],[x-6,y+2]],hud,2);} }));
+  add(b-.2,h-.25,()=>plante(b-.2,h-.25,0,.9));
+}
 // ---------- underholdning ----------
 const lysring=(x,y,r,farge)=>{const g=G.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,farge+'cc'); g.addColorStop(1,farge+'00'); G.fillStyle=g; G.beginPath(); G.arc(x,y,r,0,7); G.fill();};
 const neon=(p,farge)=>{strek(p,farge+'55',5); strek(p,farge,1.8);};
@@ -792,6 +821,7 @@ function symbol(it,x,y){
     else{rekt(x-6,y-6,8.5,11,'#fff'); G.strokeStyle='#495057'; G.lineWidth=.7; G.strokeRect(x-6,y-6,8.5,11); sirk(x-3.3,y-2.4,1.5,'#c92a2a'); sirk(x-.7,y-2.4,1.5,'#c92a2a'); form([[x-4.8,y-2],[x+.8,y-2],[x-2,y+1.8]],'#c92a2a'); rekt(x-.5,y-.5,6.5,6.5,'#c92a2a'); for(const [a,b_] of [[1.5,1.5],[4.5,4.5],[3,3]]) sirk(x-.5+a-.2,y-.5+b_,.8,'#fff');}
   }
   else if(c==='dyr'){ell(x,y+2.2,3.4,2.8,it.farge); for(const [dx,dy] of [[-4,-1],[-1.5,-4],[1.5,-4],[4,-1]]) ell(x+dx,y+dy,1.3,1.6,it.farge);}
+  else if(id==='trening'){strek([[x-6,y],[x+6,y]],'#495057',2.2); for(const d of [-6,-3.6,3.6,6]) rekt(x+d-1.1,y-(Math.abs(d)<5?6:4),2.2,Math.abs(d)<5?12:8,it.farge);}
   else if(id==='albert') emoji(x,y+4.5,it.ikon,12);
   else if(c==='klar'&&id!=='gina'&&id!=='lv'&&id!=='levis'&&id!=='gucci'&&id!=='kors'){strek([[x,y-1],[x-6,y+3.5],[x+6,y+3.5],[x,y-1],[x,y-2.5]],it.farge,1.4); G.strokeStyle=it.farge; G.beginPath(); G.arc(x+1.2,y-3.8,1.5,2.4,6.9); G.stroke();}
   else if(id==='info'){rekt(x-1.8,y-2,3.6,8,it.farge); sirk(x,y-5,2.2,it.farge);}
